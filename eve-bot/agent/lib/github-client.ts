@@ -88,46 +88,59 @@ export async function publishArtifactToGitHubPages(params: {
     };
   }
 
-  let existingSha: string | undefined;
-  const check = await ghFetch<{ sha?: string }>(
-    `/repos/${artifactsRepo}/contents/${filePath}?ref=${encodeURIComponent(artifactsBranch)}`,
-    { method: "GET" },
-  );
-  if (check.ok && check.data?.sha) {
-    existingSha = check.data.sha;
-  }
-
   const contentB64 = Buffer.from(params.html, "utf8").toString("base64");
-  const put = await ghFetch<{ commit?: { sha?: string }; message?: string }>(
-    `/repos/${artifactsRepo}/contents/${filePath}`,
-    {
-      method: "PUT",
-      body: JSON.stringify({
-        message: `artifact(${params.kind}): publish ${slug}`,
-        content: contentB64,
-        branch: artifactsBranch,
-        ...(existingSha ? { sha: existingSha } : {}),
-      }),
-    },
-  );
+  let lastStatus = 0;
+  let lastMessage = "unknown error";
 
-  if (!put.ok) {
-    return {
-      published: false,
-      pagesUrl,
-      repoUrl,
-      commitSha: "",
-      slug,
-      error: `GitHub Pages publish failed (HTTP ${put.status}): ${put.data?.message ?? "unknown error"}`,
-    };
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let existingSha: string | undefined;
+    const check = await ghFetch<{ sha?: string }>(
+      `/repos/${artifactsRepo}/contents/${filePath}?ref=${encodeURIComponent(artifactsBranch)}`,
+      { method: "GET" },
+    );
+    if (check.ok && check.data?.sha) {
+      existingSha = check.data.sha;
+    }
+
+    const put = await ghFetch<{ commit?: { sha?: string }; message?: string }>(
+      `/repos/${artifactsRepo}/contents/${filePath}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          message: `artifact(${params.kind}): publish ${slug}`,
+          content: contentB64,
+          branch: artifactsBranch,
+          ...(existingSha ? { sha: existingSha } : {}),
+        }),
+      },
+    );
+
+    if (put.ok) {
+      return {
+        published: true,
+        pagesUrl,
+        repoUrl,
+        commitSha: put.data?.commit?.sha ?? "",
+        slug,
+      };
+    }
+
+    lastStatus = put.status;
+    lastMessage = put.data?.message ?? "unknown error";
+    if (put.status !== 409 && put.status !== 422) {
+      break;
+    }
+    // Retry on concurrent gh-pages branch head update (e.g. parallel artifact tool calls)
+    await new Promise((r) => setTimeout(r, 250 * (attempt + 1) + Math.floor(Math.random() * 200)));
   }
 
   return {
-    published: true,
+    published: false,
     pagesUrl,
     repoUrl,
-    commitSha: put.data?.commit?.sha ?? "",
+    commitSha: "",
     slug,
+    error: `GitHub Pages publish failed (HTTP ${lastStatus}): ${lastMessage}`,
   };
 }
 
