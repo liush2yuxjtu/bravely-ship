@@ -4,7 +4,7 @@ A real Vercel **eve** (`eve@1.20.0`) + **Vercel Connect** (`@vercel/connect`) Sl
 
 ## What's Inside
 
-- `agent/agent.ts`: Direct official DeepSeek API provider via `@ai-sdk/deepseek` (`DEEPSEEK_API_KEY`, default model `deepseek-v4-pro`, configurable via `DEEPSEEK_MODEL`, `reasoning: "high"`).
+- `agent/agent.ts`: Direct official DeepSeek API provider via `@ai-sdk/deepseek` (`DEEPSEEK_API_KEY`, default model `deepseek-flash`, configurable via `DEEPSEEK_MODEL`, `reasoning: "high"`).
 - `agent/instructions.md`: Claude Tag Slack teammate behavioral prompt (adapted from `asgeirtj/system_prompts_leaks/Anthropic/claude-tag.md` — silence-first posture, reader-first brevity, silent 10+2 zero-tell self-check, verification gate, composure under stakes, and DeepSeek verbosity guardrails).
 - `agent/instructions/channel-rules.ts`: Dynamic per-Slack-channel guardrail injector (`defineDynamic`) reading `agent/lib/channel-registry.ts`.
 - `agent/channels/slack.ts`: Zero-secret Slack channel powered by `connectSlackCredentials` from `@vercel/connect/eve`, Claude Tag-style `onMessage` silence/deferred-thread routing, `messageContext: { users: true }`, and `/bravely` slash command.
@@ -19,7 +19,7 @@ Set your official DeepSeek API key from `https://platform.deepseek.com/api_keys`
 - On Vercel (`bravely-ship-eve`): `vercel env add DEEPSEEK_API_KEY production`
 
 Optional overrides:
-- `DEEPSEEK_MODEL` (default: `deepseek-v4-pro`; also supports `deepseek-flash`)
+- `DEEPSEEK_MODEL` (default: `deepseek-flash`; also supports `deepseek-v4-pro`)
 - `DEEPSEEK_BASE_URL` (default: `https://api.deepseek.com`)
 
 ## Local Development & Verification

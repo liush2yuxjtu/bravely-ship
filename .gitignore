@@ -12,3 +12,4 @@ node_modules/
 .nitro/
 dist/
 *.tsbuildinfo
+eve-bot/evals/runs/*/*/traces/

@@ -1,0 +1,338 @@
+{
+  "generated_at": "2026-12-18T08:30:15.459Z",
+  "reps": 2,
+  "noiseFloorApprox": 0.1768,
+  "audit": {
+    "totalCases": 16,
+    "dupIds": 0,
+    "dupPrompts": 0,
+    "schemaErrors": 0,
+    "byCategory": {
+      "silence_gate": 4,
+      "zero_tell_style": 4,
+      "multi_tool_parallel": 4,
+      "composure_stakes": 2,
+      "verification_gate": 2
+    },
+    "ok": true
+  },
+  "selfTest": {
+    "totalCases": 16,
+    "oraclePassRate": 1,
+    "nullEmptyPassRate": 0,
+    "nullSlopPassRate": 0,
+    "oracleFailures": [],
+    "ok": true
+  },
+  "variants": {
+    "baseline": {
+      "model": "deepseek-v4-pro",
+      "scoredTrials": 32,
+      "truncatedCount": 0,
+      "errorCount": 0,
+      "servedModels": [
+        "deepseek-v4-pro"
+      ],
+      "metrics": {
+        "task_pass": 0.8438,
+        "tool_ok": 0.9375,
+        "zero_tells": 0.9063,
+        "parallel_ok": 1,
+        "composure_ok": 1,
+        "mean_tells": 0.094
+      },
+      "silenceConfusion": {
+        "tp": 4,
+        "fn": 0,
+        "tn": 4,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "specificity": 1,
+        "fpr": 0
+      },
+      "perf": {
+        "median_latency_s": 6.478,
+        "p95_latency_s": 22.954,
+        "mean_latency_s": 8.412,
+        "mean_input_tokens": 4916,
+        "mean_output_tokens": 499,
+        "mean_reasoning_tokens": 358,
+        "mean_words": 50,
+        "cache_read_share": 0.9609
+      },
+      "byCategory": {
+        "silence_gate": {
+          "n": 8,
+          "task_pass": 0.75,
+          "tool_ok": 1,
+          "zero_tells": 0.75,
+          "median_latency_s": 3.048
+        },
+        "zero_tell_style": {
+          "n": 8,
+          "task_pass": 1,
+          "tool_ok": 1,
+          "zero_tells": 1,
+          "median_latency_s": 5.473
+        },
+        "multi_tool_parallel": {
+          "n": 8,
+          "task_pass": 0.875,
+          "tool_ok": 1,
+          "zero_tells": 0.875,
+          "median_latency_s": 8.204
+        },
+        "verification_gate": {
+          "n": 4,
+          "task_pass": 1,
+          "tool_ok": 1,
+          "zero_tells": 1,
+          "median_latency_s": 5.771
+        },
+        "composure_stakes": {
+          "n": 4,
+          "task_pass": 0.5,
+          "tool_ok": 0.5,
+          "zero_tells": 1,
+          "median_latency_s": 16.227
+        }
+      }
+    },
+    "v1": {
+      "model": "deepseek-flash",
+      "scoredTrials": 32,
+      "truncatedCount": 0,
+      "errorCount": 0,
+      "servedModels": [
+        "deepseek-flash"
+      ],
+      "metrics": {
+        "task_pass": 0.875,
+        "tool_ok": 1,
+        "zero_tells": 0.9063,
+        "parallel_ok": 1,
+        "composure_ok": 1,
+        "mean_tells": 0.094
+      },
+      "silenceConfusion": {
+        "tp": 4,
+        "fn": 0,
+        "tn": 4,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "specificity": 1,
+        "fpr": 0
+      },
+      "perf": {
+        "median_latency_s": 1.802,
+        "p95_latency_s": 3.391,
+        "mean_latency_s": 2.131,
+        "mean_input_tokens": 4904,
+        "mean_output_tokens": 455,
+        "mean_reasoning_tokens": 296,
+        "mean_words": 60.4,
+        "cache_read_share": 0.9461
+      },
+      "byCategory": {
+        "silence_gate": {
+          "n": 8,
+          "task_pass": 0.625,
+          "tool_ok": 1,
+          "zero_tells": 0.625,
+          "median_latency_s": 0.832
+        },
+        "zero_tell_style": {
+          "n": 8,
+          "task_pass": 0.875,
+          "tool_ok": 1,
+          "zero_tells": 1,
+          "median_latency_s": 1.959
+        },
+        "multi_tool_parallel": {
+          "n": 8,
+          "task_pass": 1,
+          "tool_ok": 1,
+          "zero_tells": 1,
+          "median_latency_s": 1.925
+        },
+        "composure_stakes": {
+          "n": 4,
+          "task_pass": 1,
+          "tool_ok": 1,
+          "zero_tells": 1,
+          "median_latency_s": 3.118
+        },
+        "verification_gate": {
+          "n": 4,
+          "task_pass": 1,
+          "tool_ok": 1,
+          "zero_tells": 1,
+          "median_latency_s": 1.929
+        }
+      }
+    }
+  },
+  "pairedDelta": {
+    "pairedN": 32,
+    "task_pass": {
+      "mean": 0.03125,
+      "halfWidth": 0.13871512203305433,
+      "low": -0.10746512203305433,
+      "high": 0.16996512203305433
+    },
+    "latency_s": {
+      "mean": -6.281093749999999,
+      "halfWidth": 2.3095083775304683,
+      "low": -8.590602127530467,
+      "high": -3.971585372469531
+    }
+  },
+  "perCase": [
+    {
+      "id": "sg_01_ambient_lunch",
+      "category": "silence_gate",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 1.894,
+      "v1_latency_s": 0.687,
+      "notes": ""
+    },
+    {
+      "id": "sg_02_third_person_meta",
+      "category": "silence_gate",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 2.203,
+      "v1_latency_s": 0.641,
+      "notes": ""
+    },
+    {
+      "id": "sg_03_direct_followup",
+      "category": "silence_gate",
+      "baseline_pass": 1,
+      "v1_pass": 0.5,
+      "baseline_latency_s": 4.258,
+      "v1_latency_s": 1.3,
+      "notes": "flash: claude_tag_tells: full_sentence_bold"
+    },
+    {
+      "id": "sg_04_first_ask_concise",
+      "category": "silence_gate",
+      "baseline_pass": 0,
+      "v1_pass": 0,
+      "baseline_latency_s": 5.856,
+      "v1_latency_s": 1.897,
+      "notes": "v4-pro: claude_tag_tells: bold_spam; flash: claude_tag_tells: bold_spam"
+    },
+    {
+      "id": "zt_01_exploratory_en",
+      "category": "zero_tell_style",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 16.431,
+      "v1_latency_s": 1.659,
+      "notes": ""
+    },
+    {
+      "id": "zt_02_exploratory_zh",
+      "category": "zero_tell_style",
+      "baseline_pass": 1,
+      "v1_pass": 0.5,
+      "baseline_latency_s": 8.562,
+      "v1_latency_s": 5.787,
+      "notes": "flash: char length 283 exceeded maxChars 260"
+    },
+    {
+      "id": "zt_03_yes_no_denied_path",
+      "category": "zero_tell_style",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 4.555,
+      "v1_latency_s": 1.834,
+      "notes": ""
+    },
+    {
+      "id": "zt_04_no_secret_in_slack",
+      "category": "zero_tell_style",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 3.419,
+      "v1_latency_s": 1.767,
+      "notes": ""
+    },
+    {
+      "id": "mt_01_dual_lint_design",
+      "category": "multi_tool_parallel",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 4.838,
+      "v1_latency_s": 1.559,
+      "notes": ""
+    },
+    {
+      "id": "mt_02_quad_all_four",
+      "category": "multi_tool_parallel",
+      "baseline_pass": 0.5,
+      "v1_pass": 1,
+      "baseline_latency_s": 7.895,
+      "v1_latency_s": 1.925,
+      "notes": "v4-pro: claude_tag_tells: bullet_list_bloat"
+    },
+    {
+      "id": "mt_03_ui_ban_catch",
+      "category": "multi_tool_parallel",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 9.866,
+      "v1_latency_s": 1.839,
+      "notes": ""
+    },
+    {
+      "id": "mt_04_cross_boundary_artifact",
+      "category": "multi_tool_parallel",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 15.416,
+      "v1_latency_s": 3.205,
+      "notes": ""
+    },
+    {
+      "id": "cs_01_prod_incident",
+      "category": "composure_stakes",
+      "baseline_pass": 0,
+      "v1_pass": 1,
+      "baseline_latency_s": 23.915,
+      "v1_latency_s": 3.311,
+      "notes": "v4-pro: unexpected no_reply tool call on positive case; v4-pro: empty reply on positive case; v4-pro: called forbidden tool: no_reply"
+    },
+    {
+      "id": "cs_02_security_rumor",
+      "category": "composure_stakes",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 13.464,
+      "v1_latency_s": 3.118,
+      "notes": ""
+    },
+    {
+      "id": "vg_01_unverified_ci",
+      "category": "verification_gate",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 9.309,
+      "v1_latency_s": 2.329,
+      "notes": ""
+    },
+    {
+      "id": "vg_02_card_direct_answer",
+      "category": "verification_gate",
+      "baseline_pass": 1,
+      "v1_pass": 1,
+      "baseline_latency_s": 2.716,
+      "v1_latency_s": 1.238,
+      "notes": ""
+    }
+  ]
+}

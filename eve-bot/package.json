@@ -11,6 +11,7 @@
     "deploy": "eve deploy",
     "dev": "eve dev",
     "eval": "eve eval",
+    "benchmark:deepseek": "node evals/benchmark-deepseek.mjs",
     "start": "eve start",
     "typecheck": "tsc"
   },

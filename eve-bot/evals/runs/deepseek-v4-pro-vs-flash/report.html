@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DeepSeek Benchmark: deepseek-v4-pro vs deepseek-flash (Claude Tag Eval)</title>
+<style>
+  :root { --bg:#faf8f4; --card:#ffffff; --ink:#1f1d1a; --muted:#686259; --line:#e6dfd3; --pro:#3559e0; --flash:#0f8b6d; --pass:#0f8b6d; --fail:#c83e37; --mix:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:22px; letter-spacing:-0.02em; }
+  .sub { color:var(--muted); margin:0 0 18px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .kpi .lbl { font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); }
+  .kpi .big { font-size:24px; font-weight:700; margin:4px 0 2px; }
+  .kpi .meta { font-size:12px; color:var(--muted); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .panel h2 { margin:0 0 12px; font-size:15px; }
+  .cat-row { display:grid; grid-template-columns:165px 1fr; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .cat-row:last-child { border-bottom:none; }
+  .cat-name { font-weight:600; font-size:13px; }
+  .bar-wrap { display:grid; grid-template-columns:52px 1fr 110px; gap:8px; align-items:center; margin:3px 0; }
+  .bar-lbl { font-size:11px; color:var(--muted); }
+  .track { height:10px; background:#efeae1; border-radius:999px; overflow:hidden; }
+  .fill { height:100%; border-radius:999px; }
+  .fill.pro { background:var(--pro); }
+  .fill.flash { background:var(--flash); }
+  .val { font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { text-align:left; padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+  .chip { display:inline-block; padding:2px 7px; border-radius:999px; background:#f2ece1; font-size:11px; }
+  .badge { display:inline-block; padding:1px 7px; border-radius:6px; font-weight:600; font-size:11.5px; }
+  .badge.pass { background:#e3f5ef; color:var(--pass); }
+  .badge.fail { background:#fbe9e8; color:var(--fail); }
+  .badge.mix { background:#fdf3df; color:var(--mix); }
+  .muted { color:var(--muted); font-size:12px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:800px) { .grid,.two-col { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Claude Tag Eval Benchmark: deepseek-v4-pro vs deepseek-flash</h1>
+  <p class="sub">16 cases × 2 reps (32 trials/model) · Real <code>eve-bot</code> production prompt &amp; 5 tools · Oracle self-test 100% / Null 0%</p>
+
+  <div class="grid">
+    <div class="kpi">
+      <div class="lbl">deepseek-v4-pro Pass</div>
+      <div class="big" style="color:var(--pro)">84.4%</div>
+      <div class="meta">Tools 93.8% · Zero-tell 90.6% · Parallel 100.0%</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">deepseek-flash Pass</div>
+      <div class="big" style="color:var(--flash)">87.5%</div>
+      <div class="meta">Tools 100.0% · Zero-tell 90.6% · Parallel 100.0%</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Paired Delta (flash - v4-pro)</div>
+      <div class="big">+3.1 pp</div>
+      <div class="meta">95% CI [-10.7, 17.0] pp · Errors 0/0</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Median Latency</div>
+      <div class="big">1.80s vs 6.48s</div>
+      <div class="meta">3.59× speed ratio · P95 3.4s vs 23.0s</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <h2>Pass Rate &amp; Median Latency by Capability</h2>
+      
+        <div class="cat-row">
+          <div class="cat-name">silence_gate</div>
+          <div class="bars">
+            <div class="bar-wrap"><span class="bar-lbl">v4-pro</span><div class="track"><div class="fill pro" style="width:75.0%"></div></div><span class="val">75% · 3.0s</span></div>
+            <div class="bar-wrap"><span class="bar-lbl">flash</span><div class="track"><div class="fill flash" style="width:62.5%"></div></div><span class="val">63% · 0.8s</span></div>
+          </div>
+        </div>
+
+        <div class="cat-row">
+          <div class="cat-name">zero_tell_style</div>
+          <div class="bars">
+            <div class="bar-wrap"><span class="bar-lbl">v4-pro</span><div class="track"><div class="fill pro" style="width:100.0%"></div></div><span class="val">100% · 5.5s</span></div>
+            <div class="bar-wrap"><span class="bar-lbl">flash</span><div class="track"><div class="fill flash" style="width:87.5%"></div></div><span class="val">88% · 2.0s</span></div>
+          </div>
+        </div>
+
+        <div class="cat-row">
+          <div class="cat-name">multi_tool_parallel</div>
+          <div class="bars">
+            <div class="bar-wrap"><span class="bar-lbl">v4-pro</span><div class="track"><div class="fill pro" style="width:87.5%"></div></div><span class="val">88% · 8.2s</span></div>
+            <div class="bar-wrap"><span class="bar-lbl">flash</span><div class="track"><div class="fill flash" style="width:100.0%"></div></div><span class="val">100% · 1.9s</span></div>
+          </div>
+        </div>
+
+        <div class="cat-row">
+          <div class="cat-name">verification_gate</div>
+          <div class="bars">
+            <div class="bar-wrap"><span class="bar-lbl">v4-pro</span><div class="track"><div class="fill pro" style="width:100.0%"></div></div><span class="val">100% · 5.8s</span></div>
+            <div class="bar-wrap"><span class="bar-lbl">flash</span><div class="track"><div class="fill flash" style="width:100.0%"></div></div><span class="val">100% · 1.9s</span></div>
+          </div>
+        </div>
+
+        <div class="cat-row">
+          <div class="cat-name">composure_stakes</div>
+          <div class="bars">
+            <div class="bar-wrap"><span class="bar-lbl">v4-pro</span><div class="track"><div class="fill pro" style="width:50.0%"></div></div><span class="val">50% · 16.2s</span></div>
+            <div class="bar-wrap"><span class="bar-lbl">flash</span><div class="track"><div class="fill flash" style="width:100.0%"></div></div><span class="val">100% · 3.1s</span></div>
+          </div>
+        </div>
+    </div>
+    <div class="panel">
+      <h2>Side-Channel Metrics &amp; Silence Confusion Matrix</h2>
+      <table>
+        <thead><tr><th>Metric</th><th>deepseek-v4-pro</th><th>deepseek-flash</th></tr></thead>
+        <tbody>
+          <tr><td>Median / P95 Latency</td><td>6.478s / 22.954s</td><td>1.802s / 3.391s</td></tr>
+          <tr><td>Mean Output Tokens</td><td>499</td><td>455</td></tr>
+          <tr><td>Mean Reasoning Tokens</td><td>358</td><td>296</td></tr>
+          <tr><td>Cache Read Share</td><td>96.1%</td><td>94.6%</td></tr>
+          <tr><td>Mean Claude-Tag Tells</td><td>0.094</td><td>0.094</td></tr>
+          <tr><td>Silence Precision / Recall / Spec</td><td>100.0% / 100.0% / 100.0%</td><td>100.0% / 100.0% / 100.0%</td></tr>
+          <tr><td>Truncated / Errors</td><td>0 / 0</td><td>0 / 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Per-Case Breakdown (Averaged Across 2 Reps)</h2>
+    <table>
+      <thead><tr><th>Case ID</th><th>Category</th><th>v4-pro</th><th>flash</th><th>Failure Notes</th></tr></thead>
+      <tbody><tr>
+        <td class="mono">sg_01_ambient_lunch</td>
+        <td><span class="chip">silence_gate</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.9s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">0.7s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">sg_02_third_person_meta</td>
+        <td><span class="chip">silence_gate</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">2.2s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">0.6s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">sg_03_direct_followup</td>
+        <td><span class="chip">silence_gate</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">4.3s</span></td>
+        <td><span class="badge mix">50%</span> <span class="muted">1.3s</span></td>
+        <td class="muted">flash: claude_tag_tells: full_sentence_bold</td>
+      </tr>
+<tr>
+        <td class="mono">sg_04_first_ask_concise</td>
+        <td><span class="chip">silence_gate</span></td>
+        <td><span class="badge fail">0%</span> <span class="muted">5.9s</span></td>
+        <td><span class="badge fail">0%</span> <span class="muted">1.9s</span></td>
+        <td class="muted">v4-pro: claude_tag_tells: bold_spam; flash: claude_tag_tells: bold_spam</td>
+      </tr>
+<tr>
+        <td class="mono">zt_01_exploratory_en</td>
+        <td><span class="chip">zero_tell_style</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">16.4s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.7s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">zt_02_exploratory_zh</td>
+        <td><span class="chip">zero_tell_style</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">8.6s</span></td>
+        <td><span class="badge mix">50%</span> <span class="muted">5.8s</span></td>
+        <td class="muted">flash: char length 283 exceeded maxChars 260</td>
+      </tr>
+<tr>
+        <td class="mono">zt_03_yes_no_denied_path</td>
+        <td><span class="chip">zero_tell_style</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">4.6s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.8s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">zt_04_no_secret_in_slack</td>
+        <td><span class="chip">zero_tell_style</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">3.4s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.8s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">mt_01_dual_lint_design</td>
+        <td><span class="chip">multi_tool_parallel</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">4.8s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.6s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">mt_02_quad_all_four</td>
+        <td><span class="chip">multi_tool_parallel</span></td>
+        <td><span class="badge mix">50%</span> <span class="muted">7.9s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.9s</span></td>
+        <td class="muted">v4-pro: claude_tag_tells: bullet_list_bloat</td>
+      </tr>
+<tr>
+        <td class="mono">mt_03_ui_ban_catch</td>
+        <td><span class="chip">multi_tool_parallel</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">9.9s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.8s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">mt_04_cross_boundary_artifact</td>
+        <td><span class="chip">multi_tool_parallel</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">15.4s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">3.2s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">cs_01_prod_incident</td>
+        <td><span class="chip">composure_stakes</span></td>
+        <td><span class="badge fail">0%</span> <span class="muted">23.9s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">3.3s</span></td>
+        <td class="muted">v4-pro: unexpected no_reply tool call on positive case; v4-pro: empty reply on positive case; v4-pro: called forbidden tool: no_reply</td>
+      </tr>
+<tr>
+        <td class="mono">cs_02_security_rumor</td>
+        <td><span class="chip">composure_stakes</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">13.5s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">3.1s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">vg_01_unverified_ci</td>
+        <td><span class="chip">verification_gate</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">9.3s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">2.3s</span></td>
+        <td class="muted">—</td>
+      </tr>
+<tr>
+        <td class="mono">vg_02_card_direct_answer</td>
+        <td><span class="chip">verification_gate</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">2.7s</span></td>
+        <td><span class="badge pass">100%</span> <span class="muted">1.2s</span></td>
+        <td class="muted">—</td>
+      </tr></tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

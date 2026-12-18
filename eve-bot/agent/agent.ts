@@ -5,7 +5,7 @@ const deepseek = createDeepSeek({
   baseURL: process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com",
 });
 
-const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL ?? "deepseek-v4-pro";
+const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
 
 export default defineAgent({
   model: deepseek(DEEPSEEK_MODEL),

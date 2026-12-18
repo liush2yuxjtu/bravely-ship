@@ -5,7 +5,7 @@ Per-channel `<=100`-line `AGENTS.md` guardrails, `DESIGN.md` audits, independent
 ## Repository Layout
 
 - `plugin/` — Multi-skill Agent Plugin (`6` skills, `4` handoff playbooks, `5` deterministic Python CLI/HTML generators, JSON schemas, examples, and E2E test suite).
-- `eve-bot/` — Production Vercel `eve` (`eve@1.20.0`) + `@vercel/connect` Slack Bot powered by DeepSeek Official API (`@ai-sdk/deepseek`, default `deepseek-v4-pro`) with Claude Tag Slack teammate behavior (`5` tools including `no_reply`, dynamic per-channel guardrail injector, all `6` skills, and live HTTP E2E test).
+- `eve-bot/` — Production Vercel `eve` (`eve@1.20.0`) + `@vercel/connect` Slack Bot powered by DeepSeek Official API (`@ai-sdk/deepseek`, default `deepseek-flash`) with Claude Tag Slack teammate behavior (`5` tools including `no_reply`, dynamic per-channel guardrail injector, all `6` skills, and live HTTP E2E test).
 
 ## Quick Verification
 

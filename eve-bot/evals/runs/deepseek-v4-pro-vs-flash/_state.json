@@ -1,0 +1,48 @@
+{
+  "schema": "hillclimb/v2",
+  "flow": "claude-tag-deepseek",
+  "generated_at": "2026-12-18T08:28:48.198Z",
+  "metrics": [
+    {
+      "id": "task_pass",
+      "label": "Task Pass",
+      "kind": "binary",
+      "better": "higher"
+    },
+    {
+      "id": "tool_ok",
+      "label": "Tool Accuracy",
+      "kind": "binary",
+      "better": "higher"
+    },
+    {
+      "id": "zero_tells",
+      "label": "Zero Tells",
+      "kind": "binary",
+      "better": "higher"
+    },
+    {
+      "id": "parallel_ok",
+      "label": "Parallel Tools",
+      "kind": "binary",
+      "better": "higher"
+    },
+    {
+      "id": "composure_ok",
+      "label": "Composure",
+      "kind": "binary",
+      "better": "higher"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "latency_s",
+      "label": "Latency",
+      "unit": "s"
+    },
+    {
+      "id": "tool_calls",
+      "label": "Tools"
+    }
+  ]
+}
