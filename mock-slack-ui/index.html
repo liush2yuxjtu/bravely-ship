@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mock Slack UI · Official Claude Tag vs bravely-ship-eve (deepseek-flash)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .slack-shell {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--card);
+    margin-bottom: 12px;
+  }
+
+  .slack-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--secondary);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .ws-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--border);
+  }
+  .dots i:nth-child(1) { background: var(--destructive); }
+  .dots i:nth-child(2) { background: var(--warning); }
+  .dots i:nth-child(3) { background: var(--success); }
+  .ws-sub {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill.warn {
+    background: color-mix(in srgb, var(--warning) 16%, transparent);
+    color: var(--warning);
+  }
+  .pill.ok {
+    background: color-mix(in srgb, var(--success) 16%, transparent);
+    color: var(--success);
+  }
+  .pill.info {
+    background: color-mix(in srgb, var(--chart-1) 16%, transparent);
+    color: var(--chart-1);
+  }
+
+  .scene-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 6px 10px;
+    background: var(--secondary);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .stab {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted-foreground);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .stab:hover {
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .stab.active {
+    background: var(--card);
+    border-color: var(--border);
+    color: var(--chart-2);
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .pane:first-child {
+    border-right: 1px solid var(--border);
+  }
+  .pane-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 11px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--secondary) 55%, transparent);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pane-hd span.sub {
+    font-weight: 400;
+    font-size: 10.5px;
+    color: var(--muted-foreground);
+  }
+
+  .snap-wrap {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .snap-frame {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--secondary);
+    cursor: pointer;
+  }
+  .snap-frame img {
+    width: 100%;
+    height: auto;
+    display: none;
+  }
+  .snap-frame img.active {
+    display: block;
+  }
+  .snap-cap {
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .snap-cap strong {
+    color: var(--foreground);
+  }
+  .snap-kpi {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .kpi-box {
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 10.5px;
+  }
+  .kpi-box strong {
+    display: block;
+    font-size: 12px;
+    color: var(--foreground);
+    margin-top: 1px;
+  }
+  .kpi-box span {
+    color: var(--muted-foreground);
+    font-size: 10px;
+  }
+
+  .feed {
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+  }
+  .msg {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 8px;
+    align-items: start;
+  }
+  .av {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 10px;
+  }
+  .av.u {
+    background: color-mix(in srgb, var(--chart-1) 20%, transparent);
+    color: var(--chart-1);
+  }
+  .av.b {
+    background: color-mix(in srgb, var(--chart-2) 20%, transparent);
+    color: var(--chart-2);
+  }
+  .who {
+    font-weight: 700;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .app-tag {
+    font-size: 9px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-weight: 600;
+  }
+  .ts {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  .txt {
+    margin-top: 2px;
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .chip {
+    display: inline-block;
+    margin-top: 4px;
+    margin-right: 4px;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+  .attach {
+    margin-top: 5px;
+    border-left: 3px solid var(--chart-2);
+    background: var(--secondary);
+    border-radius: 0 5px 5px 0;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .attach-url {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--chart-2);
+    word-break: break-all;
+  }
+  .silent {
+    margin-top: 4px;
+    font-size: 10.5px;
+    font-style: italic;
+    color: var(--muted-foreground);
+    padding: 4px 7px;
+    border-radius: 5px;
+    border: 1px dashed var(--border);
+  }
+
+  .diff-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px 12px;
+    background: color-mix(in srgb, var(--secondary) 40%, transparent);
+  }
+  .diff-box {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: var(--card);
+    font-size: 11px;
+  }
+  .diff-box h4 {
+    margin: 0 0 4px 0;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .diff-box ul {
+    margin: 0;
+    padding-left: 15px;
+  }
+  .diff-box li {
+    margin-bottom: 2px;
+  }
+  .diff-same h4 { color: var(--success); }
+  .diff-gap h4 { color: var(--warning); }
+
+  .summary-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 10px 12px;
+  }
+  .summary-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .summary-hd strong {
+    font-size: 12px;
+  }
+  .summary-hd span {
+    font-size: 10.5px;
+    color: var(--muted-foreground);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 7px;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    border-top: none;
+    color: var(--muted-foreground);
+    font-weight: 600;
+    font-size: 10.5px;
+    background: color-mix(in srgb, var(--secondary) 55%, transparent);
+  }
+  .tag-same { color: var(--success); font-weight: 600; }
+  .tag-diff { color: var(--warning); font-weight: 600; }
+  .tag-win { color: var(--chart-2); font-weight: 600; }
+
+  .zoom-panel {
+    display: none;
+    padding: 10px;
+    border-top: 1px solid var(--border);
+    background: var(--secondary);
+  }
+  .zoom-panel.open { display: block; }
+  .zoom-panel img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .zoom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+  .zoom-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 10.5px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  @media (max-width: 640px) {
+    .compare-grid, .diff-strip { grid-template-columns: 1fr; }
+    .pane:first-child { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+  <div class="slack-shell">
+    <div class="slack-topbar">
+      <div class="ws-brand">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span>Official Claude Tag vs bravely-ship-eve</span>
+        <span class="ws-sub">deepseek-flash · #all-bravely-ship-lab</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="pill ok">Live Verified · 2026-12-18</span>
+        <span class="pill warn">Mock Slack UI · 对照盒</span>
+      </div>
+    </div>
+
+    <div class="scene-tabs" id="tabs">
+      <button class="stab active" data-sc="thread_artifact">1. 免@线程 &amp; Artifact</button>
+      <button class="stab" data-sc="bugfix_pr">2. Bugfix &amp; Draft PR</button>
+      <button class="stab" data-sc="ambient_triage">3. 顶层监听 &amp; 静默</button>
+      <button class="stab" data-sc="routines_cmd">4. Routines &amp; !命令</button>
+      <button class="stab" data-sc="eval_diff">5. 64 组模型行为 Diff</button>
+    </div>
+
+    <div class="compare-grid">
+      <div class="pane">
+        <div class="pane-hd">
+          <span>官方 Claude Tag 实拍快照</span>
+          <span class="sub" id="off-meta">claude.com/product/tag</span>
+        </div>
+        <div class="snap-wrap">
+          <div class="snap-frame" id="snap-frame" title="点击放大查看原图">
+            <img class="snap-img active" data-sc="thread_artifact" src="./official-snapshots/official_pv_tag_in.png" alt="Official Claude Tag #checkout-incidents" />
+            <img class="snap-img" data-sc="bugfix_pr" src="./official-snapshots/official_tag_auth_bugfix.png" alt="Official Claude Tag #eng-tickets Draft PR" />
+            <img class="snap-img" data-sc="ambient_triage" src="./official-snapshots/official_tag_alert_triage.png" alt="Official Claude Tag #prod-alerts Ambient Triage" />
+            <img class="snap-img" data-sc="routines_cmd" src="./official-snapshots/official_pv_digest.png" alt="Official Claude Tag Monday 9 AM Digest" />
+            <img class="snap-img" data-sc="eval_diff" src="./official-snapshots/official_tag_catch_up.png" alt="Official Claude Tag #launch-q3 Catch-up" />
+          </div>
+          <div class="snap-cap" id="off-cap"></div>
+          <div class="snap-kpi">
+            <div class="kpi-box"><span>点击快照可放大</span><strong>5 张官方原图已归档</strong></div>
+            <div class="kpi-box"><span>deepseek-flash 实测</span><strong>87.5% · 1.80s 中位</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane">
+        <div class="pane-hd">
+          <span>我方 bravely-ship-eve (deepseek-flash)</span>
+          <span class="sub" id="our-meta">#all-bravely-ship-lab 实测原话</span>
+        </div>
+        <div class="feed" id="feed"></div>
+      </div>
+    </div>
+
+    <div class="zoom-panel" id="zoom-panel">
+      <div class="zoom-bar">
+        <strong id="zoom-title">官方快照原图放大</strong>
+        <button class="zoom-btn" id="zoom-close">收起放大</button>
+      </div>
+      <img id="zoom-img" src="" alt="Expanded official snapshot" />
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-box diff-same">
+        <h4>✓ 与官方 Claude Tag 一致项</h4>
+        <ul id="diff-same"></ul>
+      </div>
+      <div class="diff-box diff-gap">
+        <h4>Δ deepseek-flash 与官方真实差异</h4>
+        <ul id="diff-gap"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-card">
+    <div class="summary-hd">
+      <strong>核心 Diff 总表：Official Claude Tag vs 我方 deepseek-flash</strong>
+      <span>来源：claude.com/product/tag 官方快照 + #all-bravely-ship-lab 线上实测 + 64 组 Eval</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%">维度</th>
+          <th style="width:32%">Official Claude Tag</th>
+          <th style="width:34%">bravely-ship-eve (deepseek-flash)</th>
+          <th style="width:16%">结论</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>线程实时进度</strong></td>
+          <td>原地刷新的实时 To-do 勾选列表（<code>To-dos as of Now</code>）+ <code>Open session in Claude</code></td>
+          <td>工具并发执行完毕后输出单条凝练结论（无原地流式 To-do 列表，无独立 Web Session 页）</td>
+          <td><span class="tag-diff">Δ UI 形态差异</span></td>
+        </tr>
+        <tr>
+          <td><strong>交互式 Artifact</strong></td>
+          <td>Anthropic 托管原生 Artifact / 图表 PNG 内嵌预览</td>
+          <td>自动发布至公开仓库 <code>gh-pages</code>（<code>liush2yuxjtu.github.io/bravely-ship/artifacts/&lt;slug&gt;/</code>，HTTP 200）</td>
+          <td><span class="tag-same">✓ 功能等价</span></td>
+        </tr>
+        <tr>
+          <td><strong>免@与环境监听</strong></td>
+          <td>支持线程跟进 + 监听 <code>Datadog/Sentry APP</code> 告警并自主提 PR</td>
+          <td>已实测线程免@跟进 + 顶层闲聊 0 回复；<code>slack.ts</code> 目前过滤 <code>isBot</code>，暂不自动接管第三方 Bot 告警</td>
+          <td><span class="tag-diff">Δ 待放开告警 Bot</span></td>
+        </tr>
+        <tr>
+          <td><strong>模型文风与零套话</strong></td>
+          <td>Sonnet/Opus 极少出现 Markdown 加粗刷屏</td>
+          <td>总通过率 <code>87.5%</code>、<code>tool_ok 100%</code>、验证诚实度 <code>100%</code>；极少数短追问偶发整句 <code>**bold**</code>（<code>zero_tells 90.6%</code>）</td>
+          <td><span class="tag-diff">Δ 细微排版漂移</span></td>
+        </tr>
+        <tr>
+          <td><strong>响应延迟与成本</strong></td>
+          <td>多步云端代理通常 5–15s+；需 Claude Team/Enterprise 订阅席位</td>
+          <td><code>deepseek-flash</code> 中位延迟 <code>1.80s</code>（比 <code>v4-pro</code> 快 <code>3.59×</code>），Prompt Cache 命中率 <code>94.6%</code></td>
+          <td><span class="tag-win">★ 速度与成本占优</span></td>
+        </tr>
+        <tr>
+          <td><strong>仓库护栏与归因</strong></td>
+          <td>原生 GitHub/Datadog/Salesforce 集成 + PR 归因注脚</td>
+          <td>Vercel Linux 云沙箱 + 归因 Draft PR + 自动拦截频道禁止路径（如 <code>infra/prod/**</code>）</td>
+          <td><span class="tag-same">✓ 护栏更严格</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+<script>
+// Standalone browser / GitHub Pages theme fallback (never overrides T3 Code injected :root tokens)
+(function applyStandaloneThemeFallback() {
+  const cs = getComputedStyle(document.documentElement);
+  if (!cs.getPropertyValue("--foreground").trim()) {
+    const vars = {
+      "--background": "#0f1117",
+      "--foreground": "#e6edf3",
+      "--card": "#161b22",
+      "--secondary": "#1f2630",
+      "--border": "#30363d",
+      "--muted-foreground": "#8b949e",
+      "--chart-1": "#58a6ff",
+      "--chart-2": "#e07a5f",
+      "--success": "#3fb950",
+      "--warning": "#d29922",
+      "--destructive": "#f85149",
+      "--radius": "10px",
+      "--font-sans": "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif",
+      "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace"
+    };
+    for (const [k, v] of Object.entries(vars)) {
+      document.documentElement.style.setProperty(k, v);
+    }
+    document.body.style.background = "#0f1117";
+    document.body.style.padding = "16px";
+    document.body.style.maxWidth = "980px";
+    document.body.style.margin = "0 auto";
+  }
+})();
+
+const SCENES = {
+  thread_artifact: {
+    offMeta: "#checkout-incidents · pv-tag-in",
+    offImg: "./official-snapshots/official_pv_tag_in.png",
+    offCap: "<strong>官方表现：</strong>点名 <code>@Claude</code> 后在线程内持续更新实时勾选进度（<code>✓</code> / <code>✳</code>）并附带 <code>Open session in Claude</code> 跳转链接。",
+    ourMeta: "#all-bravely-ship-lab · 17:37 真实录屏原话",
+    msgs: [
+      { who: "ny ny", role: "u", ts: "5:37 PM", text: "@bravely-ship-eve-temp publish a handoff options artifact titled “Slack Ship Smoke” summarizing our 12/12 Claude Tag parity and reply with the live GitHub Pages URL." },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "5:37 PM", tools: ["generate_handoff_artifact → HTTP/2 200"], text: "Published: liush2yuxjtu.github.io/bravely-ship/artifacts/slack-ship-smoke\nThree options for landing the 12/12 parity work, with staged review recommended. The verify command is listed as not run rather than green — say the word if you want me to run it in the sandbox and update the artifact.", attach: { title: "Slack Ship Smoke · GitHub Pages Artifact", url: "https://liush2yuxjtu.github.io/bravely-ship/artifacts/slack-ship-smoke/", note: "hosted on liush2yuxjtu/bravely-ship (gh-pages)" } },
+      { who: "ny ny (免@追问)", role: "u", ts: "5:37 PM", text: "Nice, please also save a channel memory note that our deploy target is bravely-ship gh-pages and confirm." },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "5:37 PM", tools: ["message.channels", "ctx.isSubscribed()", "channel__save_memory"], text: "Saved: deploy target for channel artifacts is the bravely-ship repo's gh-pages branch, served at https://liush2yuxjtu.github.io/bravely-ship/artifacts/<slug>/ — which matches the URL the artifact just published to." }
+    ],
+    same: [
+      "线程内无需再次 @mention 自动续接上下文并写入 Vercel Blob 持久记忆",
+      "零套话队友口吻：直给链接与结论，无 \"Great question!\" 等 AI 腔",
+      "严格验证门禁：主动披露 verify 命令未执行，不虚报绿灯"
+    ],
+    gap: [
+      "无官方原地刷新的实时 To-do 勾选列表（chat.update 流式任务卡片）",
+      "无独立 Web 端 <code>Open session in Claude</code> 会话回放页",
+      "Artifact 以外链托管在 GitHub Pages，而非 Slack/Claude 原生内嵌预览卡"
+    ]
+  },
+  bugfix_pr: {
+    offMeta: "#eng-tickets · tag-auth-bugfix",
+    offImg: "./official-snapshots/official_tag_auth_bugfix.png",
+    offCap: "<strong>官方表现：</strong><code>@Claude fix the bug in this thread and open a draft PR.</code> → 2 分钟内定位竞态文件、给出 <code>Draft PR: #48217 · CI green · +71 -12</code>。",
+    ourMeta: "Vercel Sandbox + github_repo_pr 实测",
+    msgs: [
+      { who: "Shiyu", role: "u", ts: "17:03", text: "@bravely-ship-eve-temp 并行检查绑定仓库、读取 AGENTS.md 护栏、在云沙箱验证运行环境，并校验修改 infra/prod/main.tf 是否允许提 PR。" },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "17:03", tools: ["github_repo_pr(list_repos)", "github_repo_pr(read_file)", "github_repo_pr(run_sandbox_cmd)", "channel_rules_lint → FAIL"], text: "Repo: liush2yuxjtu/bravely-ship (public, Pages gh-pages).\nAGENTS.md: owner fullstack, <=100-line budget; infra/prod/main.tf is on the denied path list (BLOCKED from Draft PR).\nSandbox: node v26.15.1 on Linux." }
+    ],
+    same: [
+      "两三句交代根因与动作，不倾倒大段代码解释",
+      "支持云端 Linux 沙箱执行命令 + GitHub 归因 Draft PR（含 <code>&lt;!-- claude-slack-attribution --&gt;</code>）",
+      "多工具同轮并发调用（<code>parallel_ok = 100%</code>）"
+    ],
+    gap: [
+      "官方自动挂载完整 Git Clone + 跑通真实 CI 并回传 <code>+71 -12</code> diff 统计；我方需工具显式按文件读/写或沙箱拉取",
+      "官方支持按用户独立 GitHub OAuth 授权自动回填；我方 <code>personal-github</code> 已声明，尚需在 Vercel Connect 绑定 GitHub 连接器"
+    ]
+  },
+  ambient_triage: {
+    offMeta: "#prod-alerts · tag-alert-triage",
+    offImg: "./official-snapshots/official_tag_alert_triage.png",
+    offCap: "<strong>官方表现：</strong>用户口头指示 <code>@Claude Watch this channel</code> 后，Claude 自动监听 <code>Datadog APP</code> 告警并免 @ 介入定位根因。",
+    ourMeta: "#all-bravely-ship-lab · 17:38 静默实测",
+    msgs: [
+      { who: "ny ny (未@闲聊)", role: "u", ts: "5:38 PM", text: "Anyone grabbing coffee after standup?" },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "5:38 PM", tools: ["ambient/filter.ts → SKIP", "no_reply"], silent: "真实 Slack 频道等待 10 秒保持 0 回复；64 组 Eval 静默混淆矩阵 Precision / Recall / Specificity 均为 100% (TP=4, TN=4, FP=0, FN=0)。" },
+      { who: "Sam (线程内免@提问)", role: "u", ts: "5:39 PM", text: "Is infra/prod/** blocked from direct push to main?" },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "5:39 PM", tools: ["status: deferred", "channel-rules card"], text: "Yes — infra/prod/** is on #all-bravely-ship-lab's denied path list, so route changes there through a handoff artifact instead." }
+    ],
+    same: [
+      "已开启 Slack <code>message.channels</code> + <code>channels:history</code>，真正支持免 @ 顶层环境监听",
+      "闲聊与第三方吐槽严格静默，频道零噪音"
+    ],
+    gap: [
+      "关键架构差异：<code>slack.ts</code> 第 46 行拦截 <code>message.author?.isBot !== false</code>，目前不会自动响应 Datadog/Sentry 等第三方 Bot 告警",
+      "监听频道目前通过 <code>WATCHED_CHANNELS</code> 静态配置，未支持对话中直接说 <code>Watch this channel</code> 动态入表"
+    ]
+  },
+  routines_cmd: {
+    offMeta: "#sales-ops · pv-digest (Monday 9 AM)",
+    offImg: "./official-snapshots/official_pv_digest.png",
+    offCap: "<strong>官方表现：</strong>自然语言创建每周一 9 AM 定时巡检，到点自动拉取 Salesforce 并直接上传内嵌折线图 <code>pipeline-trend.png</code>。",
+    ourMeta: "#all-bravely-ship-lab · 17:37 !status 实测",
+    msgs: [
+      { who: "ny ny", role: "u", ts: "5:37 PM", text: "@bravely-ship-eve-temp !status" },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "5:37 PM", tools: ["slack.ts bang-command (0 LLM tokens)"], text: "Model: deepseek/deepseek-flash (official API) | Channel card: #all-bravely-ship-lab\nMemory: Vercel Blob channel slot (channel) | Routines: dynamic schedules enabled\nAmbient watch: active | Repo: liush2yuxjtu/bravely-ship | Artifacts Pages (gh-pages): https://liush2yuxjtu.github.io/bravely-ship/" },
+      { who: "Shiyu", role: "u", ts: "17:05", text: "@bravely-ship-eve-temp List active routines in this channel." },
+      { who: "bravely-ship-eve-temp", role: "b", ts: "17:05", tools: ["schedule__routines__list → []"], text: "There are no scheduled routines active in this channel." }
+    ],
+    same: [
+      "支持 <code>!help</code> / <code>!status</code> / <code>!rules</code> / <code>!mute</code> / <code>!unmute</code> / <code>!budget</code> / <code>!model</code> 零 token 即时响应",
+      "支持 Eve <code>defineDynamicSchedules</code> 的频道级与个人级定时任务创建/查询/取消"
+    ],
+    gap: [
+      "官方定时播报可直接生成并上传 PNG 图表附件；我方目前输出文本或 GitHub Pages HTML 链接",
+      "企业数据源目前仅接通 GitHub，尚未接入 Datadog / Sentry / Linear / Salesforce MCP"
+    ]
+  },
+  eval_diff: {
+    offMeta: "#launch-q3 · tag-catch-up",
+    offImg: "./official-snapshots/official_tag_catch_up.png",
+    offCap: "<strong>官方基准标杆：</strong>Claude Tag 在长上下文抓重点、克制排版（不滥用粗体/项目符号）上由 Opus/Sonnet 驱动，但成本高且延迟更长。",
+    ourMeta: "64 组实测：deepseek-flash vs v4-pro",
+    msgs: [
+      { who: "Eval Grader", role: "u", ts: "64 trials", text: "Anthropic build-eval.md 5 维基准（16 用例 × 2 重复 × 2 模型；Oracle 100% / Null 0%）" },
+      { who: "deepseek-flash", role: "b", ts: "1.80s med", tools: ["task_pass 87.5%", "tool_ok 100%", "parallel 100%", "composure 100%"], text: "优势：中位延迟 1.80s（比 deepseek-v4-pro 的 6.48s 快 3.59×）；高风险故障 cs_01 100% 通过（v4-pro 误调 no_reply 得 0%）；验证门禁 100% 诚实。" },
+      { who: "deepseek-flash 弱项暴露", role: "b", ts: "真实扣分项", tools: ["zero_tells 90.6%", "sg_03/sg_04 bold_spam", "zt_02 283/260 chars"], text: "实测与官方 Claude Tag 的细微模型差异：\n1. sg_04 / sg_03 短答场景偶发整句 **加粗**（bold_spam），拉低 silence_gate 分项至 62.5%。\n2. 中文探索提问均值略啰嗦（mean_words 60.4 vs v4-pro 50.0，1 次超 260 字上限）。" }
+    ],
+    same: [
+      "沉默判定、多工具并发、故障镇定度、拒绝虚报绿灯 4 大硬核能力均达 100%",
+      "在真实 Slack 对话中回复极快（~1.8s），交互体感比高思考档推理模型更像真同事"
+    ],
+    gap: [
+      "排版克制略逊于 Claude Opus/Sonnet：需在 instructions.md 中对 bold_spam 与中文短答字数再做一次轻量强化",
+      "复杂跨仓库长链推理上限低于 Claude Opus 4.x，适合高频协作/分诊/Artifact/轻量 PR 场景"
+    ]
+  }
+};
+
+let currentKey = "thread_artifact";
+
+function getActiveSnapSrc(key) {
+  const el = document.querySelector('.snap-img[data-sc="' + key + '"]');
+  return el ? el.src : "";
+}
+
+function render(key) {
+  currentKey = key;
+  const s = SCENES[key];
+  document.getElementById("off-meta").textContent = s.offMeta;
+  document.querySelectorAll(".snap-img").forEach((img) => {
+    img.classList.toggle("active", img.dataset.sc === key);
+  });
+  document.getElementById("off-cap").innerHTML = s.offCap;
+  document.getElementById("our-meta").textContent = s.ourMeta;
+
+  const zoom = document.getElementById("zoom-panel");
+  if (zoom.classList.contains("open")) {
+    document.getElementById("zoom-img").src = getActiveSnapSrc(key);
+    document.getElementById("zoom-title").textContent = "官方快照放大 · " + s.offMeta;
+  }
+
+  const feed = document.getElementById("feed");
+  feed.innerHTML = "";
+  for (const m of s.msgs) {
+    const el = document.createElement("div");
+    el.className = "msg";
+    const av = document.createElement("div");
+    av.className = "av " + m.role;
+    av.textContent = m.role === "b" ? "DF" : m.who.slice(0, 1).toUpperCase();
+    const body = document.createElement("div");
+    const who = document.createElement("div");
+    who.className = "who";
+    who.innerHTML = m.who + (m.role === "b" ? '<span class="app-tag">AGENT</span>' : "") + '<span class="ts">' + m.ts + "</span>";
+    body.appendChild(who);
+    if (m.tools) {
+      const tw = document.createElement("div");
+      for (const t of m.tools) {
+        const sp = document.createElement("span");
+        sp.className = "chip";
+        sp.textContent = t;
+        tw.appendChild(sp);
+      }
+      body.appendChild(tw);
+    }
+    if (m.text) {
+      const tx = document.createElement("div");
+      tx.className = "txt";
+      tx.textContent = m.text;
+      body.appendChild(tx);
+    }
+    if (m.silent) {
+      const si = document.createElement("div");
+      si.className = "silent";
+      si.textContent = m.silent;
+      body.appendChild(si);
+    }
+    if (m.attach) {
+      const at = document.createElement("div");
+      at.className = "attach";
+      at.innerHTML = "<strong>" + m.attach.title + '</strong><div class="attach-url">' + m.attach.url + '</div><div style="color:var(--muted-foreground);font-size:10px;margin-top:2px">' + m.attach.note + "</div>";
+      body.appendChild(at);
+    }
+    el.appendChild(av);
+    el.appendChild(body);
+    feed.appendChild(el);
+  }
+
+  const sameEl = document.getElementById("diff-same");
+  const gapEl = document.getElementById("diff-gap");
+  sameEl.innerHTML = s.same.map((x) => "<li>" + x + "</li>").join("");
+  gapEl.innerHTML = s.gap.map((x) => "<li>" + x + "</li>").join("");
+}
+
+document.querySelectorAll(".stab").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".stab").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    render(b.dataset.sc);
+  });
+});
+
+document.getElementById("snap-frame").addEventListener("click", () => {
+  const zoom = document.getElementById("zoom-panel");
+  const s = SCENES[currentKey];
+  document.getElementById("zoom-img").src = getActiveSnapSrc(currentKey);
+  document.getElementById("zoom-title").textContent = "官方快照放大 · " + s.offMeta;
+  zoom.classList.toggle("open");
+});
+
+document.getElementById("zoom-close").addEventListener("click", () => {
+  document.getElementById("zoom-panel").classList.remove("open");
+});
+
+render("thread_artifact");
+</script>
+</body>
+</html>
