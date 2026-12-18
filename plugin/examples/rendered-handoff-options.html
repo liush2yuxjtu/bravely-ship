@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>bravely-ship · 跨端协作架构决策板</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --_fg: #1c1917;
+    --_muted-fg: #78716c;
+    --_card: #ffffff;
+    --_secondary: #f5f5f4;
+    --_border: rgba(28, 25, 23, 0.11);
+    --_primary: #c96442;
+    --_primary-fg: #ffffff;
+    --_radius: 12px;
+    --_seg-bg: rgba(120, 113, 108, 0.13);
+    --_seg-thumb: #ffffff;
+    --_seg-thumb-fg: #1c1917;
+    --_seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    --density-pad: 16px;
+    --density-gap: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --_fg: #f5f5f4;
+      --_muted-fg: #a8a29e;
+      --_card: #191817;
+      --_secondary: #242220;
+      --_border: rgba(255, 255, 255, 0.10);
+      --_primary: #e07a5f;
+      --_primary-fg: #141210;
+      --_seg-bg: rgba(255, 255, 255, 0.06);
+      --_seg-thumb: rgba(255, 255, 255, 0.14);
+      --_seg-thumb-fg: #fafaf9;
+      --_seg-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(0, 0, 0, 0.32);
+    }
+  }
+  [data-palette="paper"] {
+    --art-bg: #f6f3ec; --art-surface: #fffdf9; --art-ink: #24211c; --art-muted: #6f685e;
+    --art-line: rgba(36, 33, 28, 0.13); --art-accent: #d96b43; --art-accent-soft: rgba(217, 107, 67, 0.12);
+    --art-ok: #1f7a5a; --art-ok-soft: rgba(31, 122, 90, 0.12); --art-warn: #b45309; --art-warn-soft: rgba(180, 83, 9, 0.12);
+    --art-bad: #b91c1c; --art-bad-soft: rgba(185, 28, 28, 0.12);
+  }
+  [data-palette="swiss"] {
+    --art-bg: #ffffff; --art-surface: #f7f7f8; --art-ink: #111113; --art-muted: #63636e;
+    --art-line: rgba(17, 17, 19, 0.12); --art-accent: #1d4ed8; --art-accent-soft: rgba(29, 78, 216, 0.10);
+    --art-ok: #15803d; --art-ok-soft: rgba(21, 128, 61, 0.10); --art-warn: #a16207; --art-warn-soft: rgba(161, 98, 7, 0.10);
+    --art-bad: #b91c1c; --art-bad-soft: rgba(185, 28, 28, 0.10);
+  }
+  [data-palette="forest"] {
+    --art-bg: #eef2ea; --art-surface: #f8faf6; --art-ink: #162925; --art-muted: #526862;
+    --art-line: rgba(22, 41, 37, 0.13); --art-accent: #176b59; --art-accent-soft: rgba(23, 107, 89, 0.12);
+    --art-ok: #1f7a5a; --art-ok-soft: rgba(31, 122, 90, 0.12); --art-warn: #a16207; --art-warn-soft: rgba(161, 98, 7, 0.12);
+    --art-bad: #b91c1c; --art-bad-soft: rgba(185, 28, 28, 0.12);
+  }
+  [data-palette="obsidian"] {
+    --art-bg: #141312; --art-surface: #1e1c1a; --art-ink: #f5f3ee; --art-muted: #9e988f;
+    --art-line: rgba(245, 243, 238, 0.12); --art-accent: #e8835c; --art-accent-soft: rgba(232, 131, 92, 0.16);
+    --art-ok: #52c494; --art-ok-soft: rgba(82, 196, 148, 0.15); --art-warn: #f59e0b; --art-warn-soft: rgba(245, 158, 11, 0.16);
+    --art-bad: #f87171; --art-bad-soft: rgba(248, 113, 113, 0.16);
+  }
+  [data-density="compact"] { --density-pad: 12px; --density-gap: 10px; }
+  [data-density="airy"] { --density-pad: 20px; --density-gap: 18px; }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    color: var(--_fg); font-size: 13px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .studio {
+    width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 14px; align-items: start;
+  }
+  .studio.tweaks-hidden { grid-template-columns: minmax(0, 1fr); }
+  .studio.tweaks-hidden .tweak-pane { display: none; }
+  @media (max-width: 680px) {
+    .studio { grid-template-columns: minmax(0, 1fr); }
+  }
+  .canvas-card {
+    background: var(--_card); border: 1px solid var(--_border); border-radius: var(--_radius);
+    padding: var(--density-pad); display: flex; flex-direction: column; gap: var(--density-gap); min-width: 0;
+  }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 10px; border-bottom: 1px solid var(--_border);
+  }
+  .title-block h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .title-block p { margin: 2px 0 0; font-size: 12px; color: var(--_muted-fg); }
+  .bar-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--_border); background: var(--_secondary); color: var(--_fg);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-primary {
+    background: var(--_primary); color: var(--_primary-fg); border-color: transparent;
+  }
+  .stage {
+    background: var(--art-bg); color: var(--art-ink); border: 1px solid var(--art-line);
+    border-radius: 12px; padding: var(--density-pad); display: flex; flex-direction: column; gap: var(--density-gap);
+  }
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px;
+  }
+  .kpi {
+    background: var(--art-surface); border: 1px solid var(--art-line); border-radius: 10px; padding: 10px 12px;
+  }
+  .kpi-label { font-size: 11px; color: var(--art-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--art-ink); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; background: var(--art-accent-soft); color: var(--art-accent);
+  }
+  .badge-ok { background: var(--art-ok-soft); color: var(--art-ok); }
+  .badge-warn { background: var(--art-warn-soft); color: var(--art-warn); }
+  .badge-bad { background: var(--art-bad-soft); color: var(--art-bad); }
+  .panel {
+    background: var(--art-surface); border: 1px solid var(--art-line); border-radius: 10px; padding: 12px 14px;
+  }
+  .panel h2 { margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--art-ink); }
+  .panel ul { margin: 0; padding-left: 18px; }
+  .panel li { margin: 4px 0; color: var(--art-ink); }
+  .muted { color: var(--art-muted); font-size: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .file-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; border-bottom: 1px solid var(--art-line); font-size: 12px;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; }
+
+  /* Right Tweaks Sidebar */
+  .tweak-pane {
+    background: var(--_card); border: 1px solid var(--_border); border-radius: var(--_radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 8px;
+  }
+  .tweak-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--_muted-fg);
+  }
+  .tweak-group { display: flex; flex-direction: column; gap: 6px; }
+  .tweak-label { font-size: 11px; font-weight: 600; color: var(--_muted-fg); }
+  .seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
+    background: var(--_seg-bg); padding: 2px; border-radius: 8px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--_muted-fg); padding: 5px 6px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+  }
+  .seg button.active {
+    background: var(--_seg-thumb); color: var(--_seg-thumb-fg); box-shadow: var(--_seg-shadow); font-weight: 600;
+  }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .swatch {
+    height: 26px; padding: 0; border-radius: 7px; border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.28); background-origin: border-box;
+    cursor: pointer; position: relative; overflow: hidden;
+  }
+  .swatch.active { border-color: var(--_primary); box-shadow: none; transform: scale(1.03); }
+  .copy-fallback {
+    display: none; flex-direction: column; gap: 6px; margin-top: 8px; padding: 10px;
+    background: var(--_secondary); border: 1px solid var(--_border); border-radius: 8px;
+  }
+  .copy-fallback.show { display: flex; }
+  .copy-fallback textarea {
+    width: 100%; min-height: 90px; font-family: ui-monospace, monospace; font-size: 11.5px;
+    background: var(--_card); color: var(--_fg); border: 1px solid var(--_border); border-radius: 6px; padding: 8px;
+  }
+  .toast { font-size: 11.5px; color: var(--art-ok); font-weight: 600; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="studio" id="studio" data-palette="paper" data-density="comfortable">
+  <main class="canvas-card">
+    <div class="top-bar">
+      <div class="title-block">
+        <h1>bravely-ship · 跨端协作架构决策板</h1>
+        <p>通过右侧 Tweaks 侧栏切换候选路线并一键复制决策结论</p>
+      </div>
+      <div class="bar-actions">
+        <button class="btn" id="toggleTweaksBtn" type="button">Hide Tweaks</button>
+        <button class="btn btn-primary" id="copyBriefBtn" type="button">Copy Decision</button>
+      </div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="toast" id="toast"></div>
+    <div class="copy-fallback" id="copyFallback">
+      <span class="muted">Manual copy fallback (auto-selected):</span>
+      <textarea id="copyFallbackArea" readonly></textarea>
+    </div>
+  </main>
+
+  <aside class="tweak-pane" aria-label="Tweaks Sidebar">
+    <div class="tweak-head"><span>Tweaks</span><span class="mono" id="activeIdBadge"></span></div>
+    <div class="tweak-group">
+      <span class="tweak-label">Option</span>
+      <div class="seg" id="optionSeg"></div>
+    </div>
+    <div class="tweak-group">
+      <span class="tweak-label">Focus Lens</span>
+      <div class="seg" id="lensSeg">
+        <button type="button" data-lens="overview" class="active">Overview</button>
+        <button type="button" data-lens="risks">Trade-offs</button>
+      </div>
+    </div>
+    <div class="tweak-group">
+      <span class="tweak-label">Palette</span>
+      <div class="swatches" id="paletteSwatches">
+        <button type="button" class="swatch" data-pal="paper" title="Warm Paper" style="background:linear-gradient(135deg,#f6f3ec 55%,#d96b43 55%);"></button>
+        <button type="button" class="swatch" data-pal="swiss" title="Swiss Blue" style="background:linear-gradient(135deg,#ffffff 55%,#1d4ed8 55%);"></button>
+        <button type="button" class="swatch" data-pal="forest" title="Forest Sage" style="background:linear-gradient(135deg,#eef2ea 55%,#176b59 55%);"></button>
+        <button type="button" class="swatch" data-pal="obsidian" title="Obsidian" style="background:linear-gradient(135deg,#141312 55%,#e8835c 55%);"></button>
+      </div>
+    </div>
+    <div class="tweak-group">
+      <span class="tweak-label">Density</span>
+      <div class="seg" id="densitySeg">
+        <button type="button" data-den="compact">Compact</button>
+        <button type="button" data-den="comfortable" class="active">Normal</button>
+        <button type="button" data-den="airy">Airy</button>
+      </div>
+    </div>
+    <div class="tweak-group">
+      <span class="tweak-label">Recommendation</span>
+      <div class="muted" id="recNote"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function() {
+  const SPEC = {"title": "bravely-ship · 跨端协作架构决策板", "subtitle": "通过右侧 Tweaks 侧栏切换候选路线并一键复制决策结论", "default_palette": "paper", "recommended_id": "A", "recommendation_reason": "推荐方案 A：按频道最小护栏直推 + 必要时交接交互式 HTML Artifact。", "options": [{"id": "A", "short_label": "A 护栏直推", "label": "方案 A · Per-Channel 护栏 + HTML Artifact 交接", "risk": "low", "summary": "每个 Slack/飞书频道维护不超过 100 行 AGENTS.md 与 DESIGN.md，护栏全绿直接 push to main，需人拍板时发单文件 HTML Artifact。", "metrics": [{"label": "Merge 等待", "value": "-80%"}, {"label": "规则上限", "value": "<=100 行"}, {"label": "后端依赖", "value": "0 服务"}], "pros": ["彻底消除跨端橡皮图章式 PR 排队。", "后端改 UI 受 DESIGN.md 令牌与禁令锁定。", "人类只看可视效果与实测证据，不啃千行 diff。"], "cons": ["需要团队先补齐独立 /verify-gate 实测命令。", "需要按频道明确 allow_paths 与 deny_paths。"], "deliverables": ["运行 /channel-rules --init 生成频道 AGENTS.md", "运行 /design-lock 锁定 UI 视觉下限", "运行 /verify-gate 产出可复查证据收据"], "guardrails": ["禁止修改测试断言掩盖回归。", "高风险目录改动强制走 /handoff-artifact。"]}, {"id": "B", "short_label": "B 团队大脑", "label": "方案 B · 中心化 Team Brain 共享记忆库", "risk": "high", "summary": "全公司维护单一共享记忆仓库与多层人工审批流，所有跨端代码均等待原端人工审阅点 Merge。", "metrics": [{"label": "PR 排队", "value": "5.3x"}, {"label": "维护成本", "value": "高"}, {"label": "权限串台风险", "value": "高"}], "pros": ["名义上拥有全局统一知识视图。"], "cons": ["多人共享线程上下文极易串台与越权。", "连更新记忆本身都需要人审 PR，演变为官僚瓶颈。"], "deliverables": ["搭建中心知识库与权限隔离层", "安排专人持续清理过期记忆"], "guardrails": ["必须隔离跨频道敏感上下文。", "必须定期做记忆过期淘汰审计。"]}]};
+  const options = Array.isArray(SPEC.options) && SPEC.options.length ? SPEC.options : [{
+    id: 'A', label: 'Option A', summary: 'No options provided.', pros: [], cons: [], next_steps: [], metrics: []
+  }];
+  let selectedIdx = Math.max(0, options.findIndex(o => o.id === SPEC.recommended_id));
+  if (selectedIdx < 0) selectedIdx = 0;
+  let lens = 'overview';
+
+  const studio = document.getElementById('studio');
+  const stage = document.getElementById('stage');
+  const optionSeg = document.getElementById('optionSeg');
+  const activeIdBadge = document.getElementById('activeIdBadge');
+  const recNote = document.getElementById('recNote');
+  const toast = document.getElementById('toast');
+  const copyFallback = document.getElementById('copyFallback');
+  const copyFallbackArea = document.getElementById('copyFallbackArea');
+
+  
+  function copyTextSafely(text, toastEl, fallbackWrap, fallbackArea) {
+    function showFallback(msg) {
+      if (fallbackArea && fallbackWrap) {
+        fallbackArea.value = text;
+        fallbackWrap.classList.add('show');
+        fallbackArea.focus();
+        fallbackArea.select();
+      }
+      if (toastEl) toastEl.textContent = msg;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        if (toastEl) toastEl.textContent = 'Copied to clipboard.';
+        if (fallbackWrap) fallbackWrap.classList.remove('show');
+      }).catch(function() {
+        try {
+          if (fallbackArea && fallbackWrap) {
+            fallbackArea.value = text;
+            fallbackWrap.classList.add('show');
+            fallbackArea.select();
+            var ok = document.execCommand && document.execCommand('copy');
+            toastEl.textContent = ok ? 'Copied (fallback).' : 'Select & Cmd/Ctrl+C below.';
+            return;
+          }
+        } catch (e) {}
+        showFallback('Clipboard restricted. Press Cmd/Ctrl+C below.');
+      });
+    } else {
+      showFallback('Select & press Cmd/Ctrl+C below.');
+    }
+  }
+
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function buildOptionSeg() {
+    optionSeg.innerHTML = '';
+    options.forEach((opt, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opt.short_label || opt.id || ('#' + (idx + 1));
+      if (idx === selectedIdx) b.classList.add('active');
+      b.addEventListener('click', () => {
+        selectedIdx = idx;
+        render();
+      });
+      optionSeg.appendChild(b);
+    });
+  }
+
+  function render() {
+    const opt = options[selectedIdx];
+    Array.from(optionSeg.children).forEach((btn, i) => btn.classList.toggle('active', i === selectedIdx));
+    activeIdBadge.textContent = opt.id || ('OPT-' + (selectedIdx + 1));
+    recNote.textContent = SPEC.recommendation_reason || ('Recommended: ' + (SPEC.recommended_id || options[0].id));
+
+    const isRec = SPEC.recommended_id && opt.id === SPEC.recommended_id;
+    const badgeHtml = isRec ? '<span class="badge badge-ok">Recommended</span>' : '<span class="badge">Candidate</span>';
+    const riskClass = (opt.risk || 'low').toLowerCase() === 'high' ? 'badge-bad' : (opt.risk || 'low').toLowerCase() === 'medium' ? 'badge-warn' : 'badge-ok';
+
+    const kpis = (opt.metrics || []).map(m =>
+      '<div class="kpi"><div class="kpi-label">' + esc(m.label) + '</div><div class="kpi-val">' + esc(m.value) + '</div></div>'
+    ).join('');
+
+    let bodyHtml = '';
+    if (lens === 'overview') {
+      const deliverables = (opt.deliverables || opt.next_steps || []).map(x => '<li>' + esc(x) + '</li>').join('');
+      const pros = (opt.pros || []).map(x => '<li>' + esc(x) + '</li>').join('');
+      bodyHtml = '<div class="grid-2">'
+        + '<div class="panel"><h2>Core Strengths</h2><ul>' + (pros || '<li>—</li>') + '</ul></div>'
+        + '<div class="panel"><h2>Execution Steps</h2><ul>' + (deliverables || '<li>—</li>') + '</ul></div>'
+        + '</div>';
+    } else {
+      const cons = (opt.cons || []).map(x => '<li>' + esc(x) + '</li>').join('');
+      const guardrails = (opt.guardrails || []).map(x => '<li>' + esc(x) + '</li>').join('');
+      bodyHtml = '<div class="grid-2">'
+        + '<div class="panel"><h2>Trade-offs & Risks</h2><ul>' + (cons || '<li>—</li>') + '</ul></div>'
+        + '<div class="panel"><h2>Required Guardrails</h2><ul>' + (guardrails || '<li>Run /verify-gate before push.</li>') + '</ul></div>'
+        + '</div>';
+    }
+
+    stage.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">'
+      + '<div><div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;">' + badgeHtml
+      + '<span class="badge ' + riskClass + '">Risk: ' + esc(opt.risk || 'low') + '</span></div>'
+      + '<h2 style="margin:0;font-size:17px;">' + esc(opt.label || opt.id) + '</h2></div></div>'
+      + '<p style="margin:0;color:var(--art-ink);font-size:13.5px;">' + esc(opt.summary || '') + '</p>'
+      + (kpis ? '<div class="kpi-row">' + kpis + '</div>' : '')
+      + bodyHtml;
+  }
+
+  document.getElementById('toggleTweaksBtn').addEventListener('click', function() {
+    const hidden = studio.classList.toggle('tweaks-hidden');
+    this.textContent = hidden ? 'Show Tweaks' : 'Hide Tweaks';
+  });
+
+  document.querySelectorAll('#lensSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lens = btn.getAttribute('data-lens');
+      document.querySelectorAll('#lensSeg button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+  });
+
+  function setPalette(pal) {
+    studio.setAttribute('data-palette', pal);
+    document.querySelectorAll('#paletteSwatches .swatch').forEach(s => s.classList.toggle('active', s.getAttribute('data-pal') === pal));
+  }
+  document.querySelectorAll('#paletteSwatches .swatch').forEach(s => {
+    s.addEventListener('click', () => setPalette(s.getAttribute('data-pal')));
+  });
+  setPalette(studio.getAttribute('data-palette') || 'paper');
+
+  document.querySelectorAll('#densitySeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      studio.setAttribute('data-density', btn.getAttribute('data-den'));
+      document.querySelectorAll('#densitySeg button').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('copyBriefBtn').addEventListener('click', () => {
+    const opt = options[selectedIdx];
+    const lines = [
+      'Decision: ' + (opt.label || opt.id) + ' (' + (opt.id || '') + ')',
+      'Summary: ' + (opt.summary || ''),
+      'Risk: ' + (opt.risk || 'low'),
+      'Strengths: ' + (opt.pros || []).join(' | '),
+      'Trade-offs: ' + (opt.cons || []).join(' | ')
+    ];
+    copyTextSafely(lines.join('\n'), toast, copyFallback, copyFallbackArea);
+  });
+
+  buildOptionSeg();
+  render();
+})();
+</script>
+</body>
+</html>

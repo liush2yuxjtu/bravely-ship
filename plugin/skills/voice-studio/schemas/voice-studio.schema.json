@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VoiceStudioSpec",
+  "description": "JSON input spec for scripts/voice_studio_gen.py (modes: teleprompter | copy-tree | cards).",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "default_palette": { "type": "string", "enum": ["paper", "night", "swiss", "forest"] },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "cue": { "type": "string" },
+          "keywords": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "options"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "text"],
+              "properties": {
+                "id": { "type": "string" },
+                "label": { "type": "string" },
+                "parent": { "type": "string" },
+                "text": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "takeaway_prompt": { "type": "string" },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["headline", "body"],
+        "properties": {
+          "tag": { "type": "string" },
+          "headline": { "type": "string" },
+          "body": { "type": "string" },
+          "footer": { "type": "string" }
+        }
+      }
+    }
+  },
+  "required": ["title"]
+}

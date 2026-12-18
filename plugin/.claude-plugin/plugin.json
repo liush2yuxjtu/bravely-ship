@@ -1,0 +1,26 @@
+{
+  "name": "bravely-ship",
+  "version": "0.1.0",
+  "description": "Per-channel lightweight guardrails, independent verification, interactive HTML Artifact handoffs (with 4 playbooks), and JSON-driven human-voice HTML studio.",
+  "author": {
+    "name": "bravely-ship"
+  },
+  "license": "MIT",
+  "keywords": [
+    "agents-md",
+    "design-md",
+    "verify",
+    "html-artifact",
+    "tweaks-sidebar",
+    "bravely-ship",
+    "voice-studio"
+  ],
+  "skills": [
+    "./skills/channel-rules",
+    "./skills/design-lock",
+    "./skills/verify-gate",
+    "./skills/handoff-artifact",
+    "./skills/bravely-ship",
+    "./skills/voice-studio"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HandoffArtifactSpec",
+  "description": "JSON input spec for scripts/handoff_gen.py (modes: options | diff).",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "default_palette": { "type": "string", "enum": ["paper", "swiss", "forest", "obsidian"] },
+    "recommended_id": { "type": "string" },
+    "recommendation_reason": { "type": "string" },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "summary"],
+        "properties": {
+          "id": { "type": "string" },
+          "short_label": { "type": "string" },
+          "label": { "type": "string" },
+          "risk": { "type": "string", "enum": ["low", "medium", "high"] },
+          "summary": { "type": "string" },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "value"],
+              "properties": { "label": { "type": "string" }, "value": { "type": "string" } }
+            }
+          },
+          "pros": { "type": "array", "items": { "type": "string" } },
+          "cons": { "type": "array", "items": { "type": "string" } },
+          "deliverables": { "type": "array", "items": { "type": "string" } },
+          "guardrails": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "channel": { "type": "string" },
+    "branch": { "type": "string" },
+    "ship_verdict": { "type": "string", "enum": ["SHIP_READY", "REVIEW_REQUIRED", "BLOCKED"] },
+    "human_ask": { "type": "string" },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "risk"],
+        "properties": {
+          "path": { "type": "string" },
+          "risk": { "type": "string", "enum": ["low", "medium", "high"] },
+          "stats": { "type": "string" },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "status"],
+        "properties": {
+          "command": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      }
+    }
+  },
+  "required": ["title"]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "小红书口语提词器 · 为什么我们不做团队大脑",
+  "subtitle": "只看话题与关键词，按你自己的真实口吻念一遍，零 AI 死稿。",
+  "default_palette": "paper",
+  "topics": [
+    {
+      "id": "T1",
+      "title": "Personal-coding 早解决了，团队为啥反而更慢？",
+      "cue": "吐槽写码 5 分钟、等跨端同事点 Merge 等 2 小时的真实烦躁感。",
+      "keywords": ["Personal-coding", "5.3x 等待", "卡 Merge"]
+    },
+    {
+      "id": "T2",
+      "title": "我们真的需要中心化「团队大脑」吗？",
+      "cue": "讲清为什么全公司共享记忆容易串台、过时，还多出一堆要人审的规则 PR。",
+      "keywords": ["反团队大脑", "权限串台", "Per-Channel AGENTS.md"]
+    },
+    {
+      "id": "T3",
+      "title": "双端最小护栏：后端写 UI、前端写后端",
+      "cue": "一边靠 DESIGN.md + Design System 锁视觉下限，一边靠 AGENTS.md + /verify 守代码质量。",
+      "keywords": ["DESIGN.md", "/verify-gate", "bravely push to main"]
+    },
+    {
+      "id": "T4",
+      "title": "需要人看的时候，发 HTML Artifact 别发 diff",
+      "cue": "展示主画布 + 侧栏 Tweaks：让人直接点按钮拍板，然后直接安装 bravely-ship Plugin 带走。",
+      "keywords": ["HTML Artifact", "Tweaks 侧栏", "bravely-ship Plugin"]
+    }
+  ]
+}

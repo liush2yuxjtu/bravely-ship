@@ -1,0 +1,28 @@
+{
+  "title": "Diff Handoff · Checkout Banner Update",
+  "subtitle": "后端工程师按 DESIGN.md 独立调整支付页提示条，附真实 /verify-gate 证据。",
+  "default_palette": "paper",
+  "channel": "#checkout-ui",
+  "branch": "main",
+  "ship_verdict": "SHIP_READY",
+  "human_ask": "所有护栏全绿，无需阻塞 Merge；异步 Show 供设计同步。",
+  "files": [
+    {
+      "path": "src/ui/CheckoutBanner.tsx",
+      "risk": "low",
+      "stats": "+24 / -8",
+      "summary": "复用了 DESIGN.md --accent 与 --surface 令牌，无新增外部字体或硬编码色值。"
+    },
+    {
+      "path": "src/api/checkoutStatus.ts",
+      "risk": "medium",
+      "stats": "+15 / -3",
+      "summary": "新增幂等超时提示字段，保持旧字段向后兼容。"
+    }
+  ],
+  "checks": [
+    { "command": "channel_rules.py --lint --file AGENTS.md", "status": "PASS" },
+    { "command": "design_lock.py --audit --design-file DESIGN.md", "status": "PASS" },
+    { "command": "verify_gate.py --cmd 'npm test'", "status": "PASS" }
+  ]
+}

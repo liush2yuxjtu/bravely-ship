@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>ELI5 · bravely-ship 插件是干嘛的</title>
+<style>
+  :root {
+    --bg-card: var(--card, #ffffff);
+    --bg-sec: var(--secondary, #f5f5f4);
+    --fg: var(--foreground, #1c1917);
+    --muted: var(--muted-foreground, #78716c);
+    --line: var(--border, rgba(28, 25, 23, 0.12));
+    --accent: var(--primary, #c96442);
+    --accent-fg: var(--primary-foreground, #ffffff);
+    --ok: var(--success, #16a34a);
+    --warn: var(--warning, #d97706);
+    --info: var(--info, #2563eb);
+    --rad: var(--radius, 12px);
+    --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif);
+    --mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--sans);
+    color: var(--fg);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+
+  /* Section box */
+  .box {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: var(--rad);
+    padding: 16px;
+  }
+
+  /* 1. Before vs After Big Visual */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+  .scene {
+    background: var(--bg-sec);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--rad) - 2px);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .scene-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .scene h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .scene p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .svg-stage {
+    width: 100%;
+    height: 116px;
+    display: block;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  /* 2. Interactive Scenario Simulator */
+  .sim-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .sim-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
+  .sim-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sim-btn {
+    border: 1px solid var(--line);
+    background: var(--bg-sec);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .sim-btn.active {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: transparent;
+  }
+  .pipe-svg {
+    width: 100%;
+    height: 138px;
+    display: block;
+    background: var(--bg-sec);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .sim-caption {
+    margin: 10px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 3. Six Tools Big Visual Grid */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 600px) {
+    .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 400px) {
+    .tool-grid { grid-template-columns: 1fr; }
+  }
+  .tool-card {
+    background: var(--bg-sec);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--fg);
+    transition: border-color 0.15s ease, transform 0.12s ease;
+  }
+  .tool-card:hover { transform: translateY(-1px); }
+  .tool-card.active {
+    border-color: var(--accent);
+    background: var(--bg-card);
+  }
+  .tool-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tool-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .tool-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .tool-name {
+    font-size: 13.5px;
+    font-weight: 750;
+    margin: 0;
+  }
+  .tool-cmd {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .tool-short {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    color: var(--fg);
+  }
+
+  /* Inspector strip */
+  .detail-strip {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg-sec);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .detail-main { font-size: 13px; font-weight: 600; }
+  .detail-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .detail-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    color: var(--accent);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. BIG PICTURE: BEFORE vs NOW -->
+  <div class="box">
+    <p class="section-label">1 · 一句话看懂我们造了什么</p>
+    <div class="compare-grid">
+      <div class="scene">
+        <span class="scene-tag" style="color: var(--warn);"><span class="dot" style="background: var(--warn);"></span>以前 · 堵车</span>
+        <svg class="svg-stage" viewBox="0 0 300 116" aria-label="Before traffic jam">
+          <!-- Big messy cloud -->
+          <ellipse cx="72" cy="36" rx="46" ry="20" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="72" y="39" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" font-weight="600">大杂烩团队大脑</text>
+          <!-- Queue of cars / PRs -->
+          <rect x="24" y="72" width="44" height="24" rx="6" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-opacity="0.3"/>
+          <text x="46" y="88" text-anchor="middle" font-size="10" fill="currentColor">PR #1</text>
+          <rect x="78" y="72" width="44" height="24" rx="6" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-opacity="0.3"/>
+          <text x="100" y="88" text-anchor="middle" font-size="10" fill="currentColor">PR #2</text>
+          <rect x="132" y="72" width="44" height="24" rx="6" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-opacity="0.3"/>
+          <text x="154" y="88" text-anchor="middle" font-size="10" fill="currentColor">PR #3</text>
+          <!-- Red stop light -->
+          <line x1="184" y1="84" x2="212" y2="84" stroke="currentColor" stroke-opacity="0.35" stroke-width="2"/>
+          <rect x="218" y="42" width="60" height="58" rx="10" fill="#dc2626" fill-opacity="0.12" stroke="#dc2626" stroke-width="1.5"/>
+          <circle cx="248" cy="62" r="9" fill="#dc2626"/>
+          <text x="248" y="88" text-anchor="middle" font-size="10" fill="#dc2626" font-weight="700">等 2 小时</text>
+        </svg>
+        <h2>写码 5 分钟，等别人点合并 2 小时</h2>
+        <p>大家互相卡 PR，还要啃 1000 行代码天书。</p>
+      </div>
+
+      <div class="scene">
+        <span class="scene-tag" style="color: var(--ok);"><span class="dot" style="background: var(--ok);"></span>现在 · bravely-ship 乐高工具箱</span>
+        <svg class="svg-stage" viewBox="0 0 300 116" aria-label="Now green lane and magic board">
+          <!-- Check gates -->
+          <rect x="16" y="36" width="52" height="44" rx="8" fill="#16a34a" fill-opacity="0.12" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="42" y="55" text-anchor="middle" font-size="10" fill="#16a34a" font-weight="700">班规+配色</text>
+          <text x="42" y="70" text-anchor="middle" font-size="10" fill="#16a34a">质检全绿</text>
+
+          <!-- Top fast lane -->
+          <path d="M68 48 C105 48, 110 30, 152 30" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+          <polygon points="152,25 162,30 152,35" fill="#16a34a"/>
+          <rect x="166" y="14" width="118" height="32" rx="8" fill="#16a34a" fill-opacity="0.16" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="225" y="34" text-anchor="middle" font-size="11" fill="#16a34a" font-weight="700">绿灯直接发车 main</text>
+
+          <!-- Bottom human board lane -->
+          <path d="M68 68 C105 68, 110 86, 152 86" fill="none" stroke="#c96442" stroke-width="2.5" stroke-dasharray="5 3"/>
+          <polygon points="152,81 162,86 152,91" fill="#c96442"/>
+          <rect x="166" y="70" width="118" height="32" rx="8" fill="#c96442" fill-opacity="0.15" stroke="#c96442" stroke-width="1.5"/>
+          <text x="225" y="90" text-anchor="middle" font-size="11" fill="#c96442" font-weight="700">拿不准 → 交魔法画板</text>
+        </svg>
+        <h2>小事自动过安检发车，大事看画板拍板</h2>
+        <p>我们把 6 个工具打包成 1 个零依赖 Plugin。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. INTERACTIVE FLOW SIMULATOR -->
+  <div class="box">
+    <div class="sim-head">
+      <h3>2 · 点一下场景，看工具箱怎么自动分流</h3>
+      <div class="sim-tabs" id="simTabs">
+        <button class="sim-btn active" type="button" data-sim="ship">场景 A：改个小按钮</button>
+        <button class="sim-btn" type="button" data-sim="ask">场景 B：改核心逻辑要拍板</button>
+        <button class="sim-btn" type="button" data-sim="voice">场景 C：口述发小红书</button>
+      </div>
+    </div>
+    <svg class="pipe-svg" id="pipeSvg" viewBox="0 0 680 138" aria-label="Interactive flow diagram"></svg>
+    <div class="sim-caption" id="simCaption"></div>
+  </div>
+
+  <!-- 3. SIX LEGO TOOLS -->
+  <div class="box">
+    <p class="section-label">3 · 工具箱里的 6 个乐高零件（点任意卡片看白话解释）</p>
+    <div class="tool-grid" id="toolGrid"></div>
+    <div class="detail-strip" id="detailStrip"></div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  const TOOLS = [
+    {
+      id: 'A1',
+      badge: 'A1 + C',
+      name: '小班规卡片机',
+      cmd: '/channel-rules',
+      short: '每个群只写 1 张 ≤100 行规矩卡。',
+      chips: ['--init', '--distill', '--budget', '--scope', '--lint'],
+      icon: '<rect x="5" y="4" width="14" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="8.5" y1="9" x2="15.5" y2="9" stroke="currentColor" stroke-width="1.8"/><line x1="8.5" y1="13" x2="13.5" y2="13" stroke="currentColor" stroke-width="1.8"/>',
+      eli5: '就像每个班级门上只贴 1 张 A4 班规：5 个开关分别负责建卡、从聊天抄重点、防写太长、画清地盘、查谁越界。',
+      file: 'scripts/channel_rules.py'
+    },
+    {
+      id: 'A2',
+      badge: 'A2',
+      name: '乐高配色锁',
+      cmd: '/design-lock',
+      short: '锁死颜色与禁令，后端改 UI 不翻车。',
+      chips: ['--init', '--scan', '--audit'],
+      icon: '<circle cx="9.5" cy="9.5" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="14" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>',
+      eli5: '就像给不会画画的小朋友发一套标准积木色卡：只能用规定颜色，禁止乱塞丑渐变和外链字体。',
+      file: 'scripts/design_lock.py'
+    },
+    {
+      id: 'A3',
+      badge: 'A3',
+      name: '防作弊质检机',
+      cmd: '/verify-gate',
+      short: '真跑命令盖章出收据，防改测试作弊。',
+      chips: ['实跑测试', '留收据 JSON', '抓改卷子'],
+      icon: '<path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+      eli5: '就像自动阅卷机：真把作业跑一遍出成绩单；如果你顺手偷改了考题（测试文件），它立刻亮红灯报警。',
+      file: 'scripts/verify_gate.py'
+    },
+    {
+      id: 'A4',
+      badge: 'A4 + B',
+      name: '魔法交接画板',
+      cmd: '/handoff-artifact',
+      short: '把代码和方案变成可点旋钮的离线网页。',
+      chips: ['diff', 'options', 'tweakify', 'pack'],
+      icon: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="14.5" y1="4.5" x2="14.5" y2="19.5" stroke="currentColor" stroke-width="1.6"/>',
+      eli5: '内置 4 本画册（B 全收进来）：改了啥看 diff、选方案看 options、旧网页加旋钮用 tweakify、打包防断网用 pack。',
+      file: 'scripts/handoff_gen.py'
+    },
+    {
+      id: 'A5',
+      badge: 'A5',
+      name: '绿灯发车管家',
+      cmd: '/bravely-ship',
+      short: '全绿直推 main，有疑问自动转画板。',
+      chips: ['绿灯直推', '黄灯转画板'],
+      icon: '<path d="M4 12h12" stroke="currentColor" stroke-width="2"/><path d="M12 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/>',
+      eli5: '总指挥！安检（班规+配色+质检）全绿就直接发车上主线；只要越界或需人讨论，自动拦停并交魔法画板。',
+      file: 'skills/bravely-ship/SKILL.md'
+    },
+    {
+      id: 'D',
+      badge: 'D · 脚本机',
+      name: '说话变网页机',
+      cmd: '/voice-studio',
+      short: '丢几句人话或 JSON，直接吐出网页。',
+      chips: ['teleprompter', 'copy-tree', 'cards'],
+      icon: '<rect x="9" y="4" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 11a6 6 0 0012 0M12 17v3" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+      eli5: 'AI 不用再从零手写网页！只要喂纯文本或 JSON，脚本直接吐出提词器、级联选稿树或 3:4 小红书卡片。',
+      file: 'scripts/voice_studio_gen.py'
+    }
+  ];
+
+  const SIMS = {
+    ship: {
+      caption: '全绿通行：班规不越界 + 配色合规 + 质检通过 → 30 秒直接发车到 main，不用等别人点 Merge。',
+      nodes: [
+        { x: 24,  w: 112, t: '改了个按钮', sub: '输入改动', col: '#2563eb' },
+        { x: 168, w: 120, t: '班规 + 配色', sub: '全部绿灯', col: '#16a34a' },
+        { x: 320, w: 120, t: '防作弊质检', sub: '测试通过', col: '#16a34a' },
+        { x: 472, w: 184, t: 'bravely-ship 发车', sub: '直接 push to main', col: '#16a34a', strong: true }
+      ]
+    },
+    ask: {
+      caption: '安全分流：动了高风险地盘或要选架构 → 不硬推！自动把代码与证据做成「魔法画板」让人点按钮拍板。',
+      nodes: [
+        { x: 24,  w: 112, t: '改核心/选方案', sub: '需要人确认', col: '#2563eb' },
+        { x: 168, w: 120, t: 'channel-rules', sub: '黄灯：需交接', col: '#d97706' },
+        { x: 320, w: 120, t: 'handoff-artifact', sub: '套 4 本画册', col: '#c96442' },
+        { x: 472, w: 184, t: '单文件魔法画板', sub: '点 Tweaks 旋钮拍板', col: '#c96442', strong: true }
+      ]
+    },
+    voice: {
+      caption: '零手写 HTML：只要把你想聊的话题纯文本或 JSON 喂给脚本，立刻产出离线提词器、选稿树或 3:4 卡片。',
+      nodes: [
+        { x: 24,  w: 112, t: '几句人话/JSON', sub: '超轻输入', col: '#2563eb' },
+        { x: 168, w: 120, t: 'voice_studio_gen', sub: 'Python 脚本机', col: '#c96442' },
+        { x: 320, w: 120, t: '提词器 / 选稿树', sub: '保留真人口吻', col: '#16a34a' },
+        { x: 472, w: 184, t: '离线 HTML + 卡片', sub: '零外链直接打开', col: '#16a34a', strong: true }
+      ]
+    }
+  };
+
+  let activeSim = 'ship';
+  let activeToolIdx = 0;
+
+  const pipeSvg = document.getElementById('pipeSvg');
+  const simCaption = document.getElementById('simCaption');
+  const toolGrid = document.getElementById('toolGrid');
+  const detailStrip = document.getElementById('detailStrip');
+
+  function renderSim() {
+    const s = SIMS[activeSim];
+    let svg = '';
+    s.nodes.forEach((n, i) => {
+      if (i > 0) {
+        const prev = s.nodes[i - 1];
+        const x1 = prev.x + prev.w + 4;
+        const x2 = n.x - 10;
+        svg += '<line x1="' + x1 + '" y1="69" x2="' + x2 + '" y2="69" stroke="' + n.col + '" stroke-width="2.5"/>';
+        svg += '<polygon points="' + x2 + ',64 ' + (x2 + 8) + ',69 ' + x2 + ',74" fill="' + n.col + '"/>';
+      }
+      const fillOp = n.strong ? '0.18' : '0.10';
+      svg += '<rect x="' + n.x + '" y="30" width="' + n.w + '" height="78" rx="12" fill="' + n.col + '" fill-opacity="' + fillOp + '" stroke="' + n.col + '" stroke-width="' + (n.strong ? '2' : '1.4') + '"/>';
+      svg += '<text x="' + (n.x + n.w / 2) + '" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">' + n.t + '</text>';
+      svg += '<text x="' + (n.x + n.w / 2) + '" y="86" text-anchor="middle" font-size="11" fill="' + n.col + '" font-weight="600">' + n.sub + '</text>';
+    });
+    pipeSvg.innerHTML = svg;
+    simCaption.textContent = s.caption;
+  }
+
+  function renderTools() {
+    toolGrid.innerHTML = '';
+    TOOLS.forEach((t, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tool-card' + (idx === activeToolIdx ? ' active' : '');
+      btn.innerHTML =
+        '<div class="tool-top"><div class="tool-icon"><svg width="20" height="20" viewBox="0 0 24 24">' + t.icon + '</svg></div>'
+        + '<span class="tool-badge">' + t.badge + '</span></div>'
+        + '<div><div class="tool-name">' + t.name + '</div><div class="tool-cmd">' + t.cmd + '</div></div>'
+        + '<p class="tool-short">' + t.short + '</p>'
+        + '<div class="chip-row">' + t.chips.map(c => '<span class="chip">' + c + '</span>').join('') + '</div>';
+      btn.addEventListener('click', () => { activeToolIdx = idx; renderTools(); });
+      toolGrid.appendChild(btn);
+    });
+
+    const cur = TOOLS[activeToolIdx];
+    detailStrip.innerHTML =
+      '<div><div class="detail-main">' + cur.name + '（' + cur.cmd + '）</div>'
+      + '<div class="detail-sub">' + cur.eli5 + '</div></div>'
+      + '<span class="detail-pill">' + cur.file + '</span>';
+  }
+
+  document.querySelectorAll('#simTabs .sim-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeSim = btn.getAttribute('data-sim');
+      document.querySelectorAll('#simTabs .sim-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderSim();
+    });
+  });
+
+  renderSim();
+  renderTools();
+})();
+</script>
+</body>
+</html>

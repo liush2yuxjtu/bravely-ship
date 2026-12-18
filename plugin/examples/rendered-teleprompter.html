@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; font-src data:; media-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>小红书口语提词器 · 为什么我们不做团队大脑</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --_fg: #1c1917; --_muted-fg: #78716c; --_card: #ffffff; --_secondary: #f5f5f4;
+    --_border: rgba(28, 25, 23, 0.11); --_primary: #c96442; --_primary-fg: #ffffff;
+    --_radius: 12px; --_seg-bg: rgba(120, 113, 108, 0.13); --_seg-thumb: #ffffff;
+    --_seg-thumb-fg: #1c1917; --_seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    --cue-size: 22px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --_fg: #f5f5f4; --_muted-fg: #a8a29e; --_card: #191817; --_secondary: #242220;
+      --_border: rgba(255, 255, 255, 0.10); --_primary: #e07a5f; --_primary-fg: #141210;
+      --_seg-bg: rgba(255, 255, 255, 0.06); --_seg-thumb: rgba(255, 255, 255, 0.14);
+      --_seg-thumb-fg: #fafaf9; --_seg-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(0, 0, 0, 0.32);
+    }
+  }
+  [data-palette="paper"] {
+    --art-bg: #f6f3ec; --art-surface: #fffdf9; --art-ink: #24211c; --art-muted: #6f685e;
+    --art-line: rgba(36, 33, 28, 0.13); --art-accent: #d96b43; --art-accent-soft: rgba(217, 107, 67, 0.12);
+    --art-ok: #1f7a5a;
+  }
+  [data-palette="night"] {
+    --art-bg: #121211; --art-surface: #1c1b19; --art-ink: #f7f4ee; --art-muted: #a29c92;
+    --art-line: rgba(247, 244, 238, 0.13); --art-accent: #eb845c; --art-accent-soft: rgba(235, 132, 92, 0.17);
+    --art-ok: #52c494;
+  }
+  [data-palette="swiss"] {
+    --art-bg: #ffffff; --art-surface: #f7f7f8; --art-ink: #111113; --art-muted: #63636e;
+    --art-line: rgba(17, 17, 19, 0.12); --art-accent: #1d4ed8; --art-accent-soft: rgba(29, 78, 216, 0.10);
+    --art-ok: #15803d;
+  }
+  [data-palette="forest"] {
+    --art-bg: #eef2ea; --art-surface: #f8faf6; --art-ink: #162925; --art-muted: #526862;
+    --art-line: rgba(22, 41, 37, 0.13); --art-accent: #176b59; --art-accent-soft: rgba(23, 107, 89, 0.12);
+    --art-ok: #2d6a4f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    color: var(--_fg); font-size: 13px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .studio {
+    width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 14px; align-items: start;
+  }
+  .studio.tweaks-hidden { grid-template-columns: minmax(0, 1fr); }
+  .studio.tweaks-hidden .tweak-pane { display: none; }
+  @media (max-width: 680px) { .studio { grid-template-columns: minmax(0, 1fr); } }
+  .canvas-card {
+    background: var(--_card); border: 1px solid var(--_border); border-radius: var(--_radius);
+    padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding-bottom: 10px; border-bottom: 1px solid var(--_border);
+  }
+  .top-bar h1 { margin: 0; font-size: 15.5px; font-weight: 650; }
+  .top-bar p { margin: 2px 0 0; font-size: 12px; color: var(--_muted-fg); }
+  .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--_border); background: var(--_secondary); color: var(--_fg);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn-primary { background: var(--_primary); color: var(--_primary-fg); border-color: transparent; }
+  .stage {
+    background: var(--art-bg); color: var(--art-ink); border: 1px solid var(--art-line);
+    border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: var(--art-accent-soft); color: var(--art-accent);
+  }
+  .cue-title { margin: 0; font-size: var(--cue-size); line-height: 1.3; font-weight: 700; color: var(--art-ink); }
+  .cue-prompt { margin: 0; font-size: 14px; color: var(--art-muted); }
+  .notes-box {
+    width: 100%; min-height: 110px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--art-line); background: var(--art-surface); color: var(--art-ink);
+    font: inherit; resize: vertical;
+  }
+  .tweak-pane {
+    background: var(--_card); border: 1px solid var(--_border); border-radius: var(--_radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 8px;
+  }
+  .tweak-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--_muted-fg);
+  }
+  .tweak-group { display: flex; flex-direction: column; gap: 6px; }
+  .tweak-label { font-size: 11px; font-weight: 600; color: var(--_muted-fg); }
+  .seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
+    background: var(--_seg-bg); padding: 2px; border-radius: 8px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--_muted-fg); padding: 5px 6px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+  }
+  .seg button.active {
+    background: var(--_seg-thumb); color: var(--_seg-thumb-fg); box-shadow: var(--_seg-shadow); font-weight: 600;
+  }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .swatch {
+    height: 26px; padding: 0; border-radius: 7px; border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.28); background-origin: border-box;
+    cursor: pointer; overflow: hidden;
+  }
+  .swatch.active { border-color: var(--_primary); box-shadow: none; transform: scale(1.03); }
+  input[type="range"] { width: 100%; accent-color: var(--_primary); cursor: pointer; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .poster-card {
+    aspect-ratio: 3 / 4; background: var(--art-surface); border: 1px solid var(--art-line);
+    border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .poster-num { font-size: 11px; font-weight: 700; color: var(--art-accent); letter-spacing: 0.08em; }
+  .poster-head { margin: 8px 0; font-size: 19px; line-height: 1.28; font-weight: 750; color: var(--art-ink); }
+  .poster-body { margin: 0; font-size: 13px; color: var(--art-muted); white-space: pre-line; }
+  .poster-foot { font-size: 11px; color: var(--art-muted); border-top: 1px solid var(--art-line); padding-top: 8px; display: flex; justify-content: space-between; }
+  .draft-block {
+    background: var(--art-surface); border: 1px solid var(--art-line); border-radius: 10px;
+    padding: 14px; white-space: pre-line; font-size: 13.5px; line-height: 1.65; color: var(--art-ink);
+  }
+  .toast { font-size: 11.5px; color: var(--art-ok); font-weight: 600; min-height: 16px; }
+  .copy-fallback { display: none; flex-direction: column; gap: 6px; }
+  .copy-fallback.show { display: flex; }
+  .copy-fallback textarea {
+    width: 100%; min-height: 90px; font-family: ui-monospace, monospace; font-size: 11.5px;
+    background: var(--_card); color: var(--_fg); border: 1px solid var(--_border); border-radius: 6px; padding: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="studio" id="studio" data-palette="paper">
+  <main class="canvas-card">
+    <div class="top-bar">
+      <div><h1>小红书口语提词器 · 为什么我们不做团队大脑</h1><p>只看话题与关键词，按你自己的真实口吻念一遍，零 AI 死稿。</p></div>
+      <div class="actions">
+        <button class="btn" id="toggleTweaksBtn" type="button">Hide Tweaks</button>
+        <button class="btn" id="recBtn" type="button">Start Mic</button>
+        <button class="btn btn-primary" id="exportMdBtn" type="button">Export .md</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="pill" id="stepBadge">1 / 1</span>
+        <div class="actions">
+          <button class="btn" id="prevBtn" type="button">Prev</button>
+          <button class="btn" id="nextBtn" type="button">Next</button>
+        </div>
+      </div>
+      <h2 class="cue-title" id="cueTitle"></h2>
+      <p class="cue-prompt" id="cuePrompt"></p>
+      <div class="pill-row" id="kwRow"></div>
+      <textarea class="notes-box" id="speechNotes" placeholder="Dictate or type your raw spoken take for this topic..."></textarea>
+      <div id="audioHost"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="copy-fallback" id="copyFallback">
+      <textarea id="copyFallbackArea" readonly></textarea>
+    </div>
+  </main>
+
+  <aside class="tweak-pane" aria-label="Teleprompter Tweaks">
+    <div class="tweak-head"><span>Tweaks</span><span id="savedBadge"></span></div>
+    <div class="tweak-group">
+      <span class="tweak-label">Jump Topic</span>
+      <div class="seg" id="topicSeg" style="grid-auto-flow:row;grid-template-columns:repeat(3,1fr);"></div>
+    </div>
+    <div class="tweak-group">
+      <span class="tweak-label">Cue Size (<span id="sizeVal">22px</span>)</span>
+      <input id="sizeRange" type="range" min="16" max="34" value="22">
+    </div>
+    <div class="tweak-group">
+      <span class="tweak-label">Stage Theme</span>
+      <div class="swatches" id="paletteSwatches">
+        <button type="button" class="swatch" data-pal="paper" style="background:linear-gradient(135deg,#f6f3ec 55%,#d96b43 55%);"></button>
+        <button type="button" class="swatch" data-pal="night" style="background:linear-gradient(135deg,#121211 55%,#eb845c 55%);"></button>
+        <button type="button" class="swatch" data-pal="swiss" style="background:linear-gradient(135deg,#ffffff 55%,#1d4ed8 55%);"></button>
+        <button type="button" class="swatch" data-pal="forest" style="background:linear-gradient(135deg,#eef2ea 55%,#176b59 55%);"></button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function() {
+  const SPEC = {"title": "小红书口语提词器 · 为什么我们不做团队大脑", "subtitle": "只看话题与关键词，按你自己的真实口吻念一遍，零 AI 死稿。", "default_palette": "paper", "topics": [{"id": "T1", "title": "Personal-coding 早解决了，团队为啥反而更慢？", "cue": "吐槽写码 5 分钟、等跨端同事点 Merge 等 2 小时的真实烦躁感。", "keywords": ["Personal-coding", "5.3x 等待", "卡 Merge"]}, {"id": "T2", "title": "我们真的需要中心化「团队大脑」吗？", "cue": "讲清为什么全公司共享记忆容易串台、过时，还多出一堆要人审的规则 PR。", "keywords": ["反团队大脑", "权限串台", "Per-Channel AGENTS.md"]}, {"id": "T3", "title": "双端最小护栏：后端写 UI、前端写后端", "cue": "一边靠 DESIGN.md + Design System 锁视觉下限，一边靠 AGENTS.md + /verify 守代码质量。", "keywords": ["DESIGN.md", "/verify-gate", "bravely push to main"]}, {"id": "T4", "title": "需要人看的时候，发 HTML Artifact 别发 diff", "cue": "展示主画布 + 侧栏 Tweaks：让人直接点按钮拍板，然后直接安装 bravely-ship Plugin 带走。", "keywords": ["HTML Artifact", "Tweaks 侧栏", "bravely-ship Plugin"]}]};
+  const topics = Array.isArray(SPEC.topics) && SPEC.topics.length ? SPEC.topics : [{id:'T1', title:'Topic 1', cue:'Speak freely.', keywords:[]}];
+  const STORAGE_KEY = 'bs_teleprompter_' + (SPEC.title || 'default').slice(0, 32);
+  let idx = 0;
+  let notes = {};
+  try { notes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+
+  const studio = document.getElementById('studio');
+  const stepBadge = document.getElementById('stepBadge');
+  const cueTitle = document.getElementById('cueTitle');
+  const cuePrompt = document.getElementById('cuePrompt');
+  const kwRow = document.getElementById('kwRow');
+  const speechNotes = document.getElementById('speechNotes');
+  const topicSeg = document.getElementById('topicSeg');
+  const toast = document.getElementById('toast');
+  const savedBadge = document.getElementById('savedBadge');
+
+  function render() {
+    const t = topics[idx];
+    stepBadge.textContent = (idx + 1) + ' / ' + topics.length + ' · ' + (t.id || '');
+    cueTitle.textContent = t.title || '';
+    cuePrompt.textContent = t.cue || '';
+    kwRow.innerHTML = '';
+    (t.keywords || []).forEach(k => {
+      const s = document.createElement('span');
+      s.className = 'pill';
+      s.textContent = k;
+      kwRow.appendChild(s);
+    });
+    speechNotes.value = notes[t.id || idx] || '';
+    Array.from(topicSeg.children).forEach((b, i) => b.classList.toggle('active', i === idx));
+  }
+
+  topics.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t.id || ('T' + (i + 1));
+    b.addEventListener('click', () => { idx = i; render(); });
+    topicSeg.appendChild(b);
+  });
+
+  speechNotes.addEventListener('input', () => {
+    const key = topics[idx].id || idx;
+    notes[key] = speechNotes.value;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); savedBadge.textContent = 'Saved'; } catch (e) {}
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => { idx = (idx - 1 + topics.length) % topics.length; render(); });
+  document.getElementById('nextBtn').addEventListener('click', () => { idx = (idx + 1) % topics.length; render(); });
+
+  document.addEventListener('keydown', e => {
+    if (document.activeElement === speechNotes) return;
+    if (e.key === 'ArrowRight') { idx = (idx + 1) % topics.length; render(); }
+    if (e.key === 'ArrowLeft') { idx = (idx - 1 + topics.length) % topics.length; render(); }
+  });
+
+  document.getElementById('toggleTweaksBtn').addEventListener('click', function() {
+    const h = studio.classList.toggle('tweaks-hidden');
+    this.textContent = h ? 'Show Tweaks' : 'Hide Tweaks';
+  });
+
+  const sizeRange = document.getElementById('sizeRange');
+  const sizeVal = document.getElementById('sizeVal');
+  sizeRange.addEventListener('input', () => {
+    document.documentElement.style.setProperty('--cue-size', sizeRange.value + 'px');
+    sizeVal.textContent = sizeRange.value + 'px';
+  });
+
+  function setPal(p) {
+    studio.setAttribute('data-palette', p);
+    document.querySelectorAll('#paletteSwatches .swatch').forEach(s => s.classList.toggle('active', s.getAttribute('data-pal') === p));
+  }
+  document.querySelectorAll('#paletteSwatches .swatch').forEach(s => s.addEventListener('click', () => setPal(s.getAttribute('data-pal'))));
+  setPal(studio.getAttribute('data-palette') || 'paper');
+
+  document.getElementById('exportMdBtn').addEventListener('click', () => {
+    const md = ['# ' + (SPEC.title || 'Oral Transcript'), ''].concat(topics.map((t, i) =>
+      '## ' + (i + 1) + '. ' + (t.title || '') + '\n\n' + (notes[t.id || i] || '(not spoken yet)') + '\n'
+    )).join('\n');
+    try {
+      const blob = new Blob([md], {type: 'text/markdown;charset=utf-8'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'oral-transcript.md';
+      a.click();
+      toast.textContent = 'Exported oral-transcript.md';
+    } catch (e) {
+      document.getElementById('copyFallback').classList.add('show');
+      const area = document.getElementById('copyFallbackArea');
+      area.value = md; area.select();
+      toast.textContent = 'Copy transcript from box below.';
+    }
+  });
+
+  let recorder = null, chunks = [];
+  const recBtn = document.getElementById('recBtn');
+  recBtn.addEventListener('click', async () => {
+    if (recorder && recorder.state === 'recording') {
+      recorder.stop();
+      recBtn.textContent = 'Start Mic';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast.textContent = 'Mic unavailable in sandbox; open locally in Chrome/Safari or type notes.';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, {type: 'audio/webm'});
+        const url = URL.createObjectURL(blob);
+        document.getElementById('audioHost').innerHTML = '<audio controls src="' + url + '" style="width:100%"></audio>';
+        stream.getTracks().forEach(tr => tr.stop());
+        toast.textContent = 'Audio clip ready.';
+      };
+      recorder.start();
+      recBtn.textContent = 'Stop Mic';
+      toast.textContent = 'Recording...';
+    } catch (e) {
+      toast.textContent = 'Mic permission blocked; use dictation or open file directly in browser.';
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

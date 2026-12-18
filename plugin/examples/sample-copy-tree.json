@@ -1,0 +1,52 @@
+{
+  "title": "Voice Studio · 级联选稿与带走包",
+  "subtitle": "右侧 Tweaks 切换钩子与收口，主画布实时拼装成稿。",
+  "default_palette": "paper",
+  "levels": [
+    {
+      "id": "L1",
+      "label": "0-5s 钩子",
+      "options": [
+        { "id": "A", "label": "祛魅暴论", "text": "Personal-coding 早就解决了，别再折腾什么中心化「团队大脑」了。" },
+        { "id": "B", "label": "5.3x 痛点", "text": "AI 写码 5 分钟，等前端/后端同事点 Merge 2 小时？LinearB 数据说 Agent PR 人工等待时间涨了 5.3 倍。" }
+      ]
+    },
+    {
+      "id": "L2",
+      "label": "5-20s 核心解法",
+      "options": [
+        { "id": "A1", "parent": "A", "label": "频道轻规则", "text": "每个 Slack/飞书频道配一份 <=100 行 AGENTS.md，后端加一份 DESIGN.md 锁 UI 下限，前端加 /verify 守质量。" },
+        { "id": "B1", "parent": "B", "label": "双端直推", "text": "不是 AI 慢，是跨端互卡 PR。用 /channel-rules + /design-lock + /verify-gate 护栏全绿，直接 bravely push to main。" }
+      ]
+    },
+    {
+      "id": "L3",
+      "label": "20s+ 交接与带走",
+      "options": [
+        { "id": "T1", "label": "Artifact+Plugin", "text": "真要人 Ask、Show 或 Review 时，发一个带 Tweaks 侧栏的单文件 HTML Artifact 替代千行 diff。我把整套工作流打成了 bravely-ship Plugin，评论区扣 1 直接带走。" },
+        { "id": "T2", "label": "极简留白", "text": "护栏管确定性，HTML Artifact 管人类信任。你们团队还在互相卡 PR 点 Merge 吗？" }
+      ]
+    }
+  ],
+  "takeaway_prompt": "./scripts/install.sh --target claude  # 安装 bravely-ship 6-Skill Plugin",
+  "cards": [
+    {
+      "tag": "SLIDE 01 · HOOK",
+      "headline": "写码 5 分钟，等跨端点 Merge 2 小时？",
+      "body": "Personal-coding 早就解决了。\n真正拖慢交付的，是过时的橡皮图章 PR 队列。",
+      "footer": "bravely-ship"
+    },
+    {
+      "tag": "SLIDE 02 · GUARDRAILS",
+      "headline": "别造团队大脑，改用频道级 <=100 行护栏",
+      "body": "• 后端写 UI：DESIGN.md 锁死视觉底线\n• 前端写后端：AGENTS.md + /verify-gate 守质量\n• 护栏全绿：bravely push to main",
+      "footer": "bravely-ship"
+    },
+    {
+      "tag": "SLIDE 03 · HANDOFF",
+      "headline": "需要人拍板？发交互式 HTML Artifact",
+      "body": "主画布看效果与实测证据，右侧 Tweaks 侧栏直接切换方案拍板，不再让人硬啃千行 diff。",
+      "footer": "bravely-ship"
+    }
+  ]
+}
