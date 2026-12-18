@@ -15,6 +15,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@ai-sdk/deepseek": "^3.0.102",
     "@vercel/connect": "2.9.2",
     "ai": "^7.1.4",
     "eve": "^1.20.0",
@@ -27,5 +28,4 @@
   "engines": {
     "node": "26.x"
   }
-
 }
