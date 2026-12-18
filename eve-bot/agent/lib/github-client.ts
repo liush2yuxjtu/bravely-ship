@@ -10,7 +10,8 @@ export function getGitHubConfig() {
   return {
     token: process.env.GITHUB_TOKEN ?? "",
     artifactsRepo:
-      process.env.GITHUB_ARTIFACTS_REPO ?? "liush2yuxjtu/bravely-ship-artifacts",
+      process.env.GITHUB_ARTIFACTS_REPO ?? "liush2yuxjtu/bravely-ship",
+    artifactsBranch: process.env.GITHUB_ARTIFACTS_BRANCH ?? "gh-pages",
     targetRepo: process.env.GITHUB_TARGET_REPO ?? "liush2yuxjtu/bravely-ship",
   };
 }
@@ -69,12 +70,12 @@ export async function publishArtifactToGitHubPages(params: {
   html: string;
   kind: "handoff" | "voice-studio";
 }): Promise<PublishedArtifact> {
-  const { token, artifactsRepo } = getGitHubConfig();
+  const { token, artifactsRepo, artifactsBranch } = getGitHubConfig();
   const slug = slugify(params.slug ?? `${params.kind}-${params.title}`);
   const [owner, repo] = artifactsRepo.split("/");
   const filePath = `artifacts/${slug}/index.html`;
   const pagesUrl = `https://${owner}.github.io/${repo}/artifacts/${slug}/`;
-  const repoUrl = `https://github.com/${artifactsRepo}/blob/main/${filePath}`;
+  const repoUrl = `https://github.com/${artifactsRepo}/blob/${artifactsBranch}/${filePath}`;
 
   if (!token) {
     return {
@@ -89,7 +90,7 @@ export async function publishArtifactToGitHubPages(params: {
 
   let existingSha: string | undefined;
   const check = await ghFetch<{ sha?: string }>(
-    `/repos/${artifactsRepo}/contents/${filePath}`,
+    `/repos/${artifactsRepo}/contents/${filePath}?ref=${encodeURIComponent(artifactsBranch)}`,
     { method: "GET" },
   );
   if (check.ok && check.data?.sha) {
@@ -104,7 +105,7 @@ export async function publishArtifactToGitHubPages(params: {
       body: JSON.stringify({
         message: `artifact(${params.kind}): publish ${slug}`,
         content: contentB64,
-        branch: "main",
+        branch: artifactsBranch,
         ...(existingSha ? { sha: existingSha } : {}),
       }),
     },

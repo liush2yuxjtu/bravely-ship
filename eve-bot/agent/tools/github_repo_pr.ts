@@ -69,18 +69,30 @@ export default defineTool({
     const repo = input.repo ?? cfg.targetRepo;
 
     if (input.action === "list_repos") {
+      const sameRepo = cfg.targetRepo === cfg.artifactsRepo;
       return {
         status: "PASS",
         configured: Boolean(cfg.token),
-        repos: [
-          { repo: cfg.targetRepo, role: "engineering_repo", visibility: "private" },
-          {
-            repo: cfg.artifactsRepo,
-            role: "github_pages_artifacts",
-            visibility: "public",
-            pagesBaseUrl: `https://${cfg.artifactsRepo.split("/")[0]}.github.io/${cfg.artifactsRepo.split("/")[1]}/`,
-          },
-        ],
+        repos: sameRepo
+          ? [
+              {
+                repo: cfg.targetRepo,
+                role: "engineering_repo_and_github_pages_artifacts",
+                visibility: "public",
+                artifactsBranch: cfg.artifactsBranch,
+                pagesBaseUrl: `https://${cfg.artifactsRepo.split("/")[0]}.github.io/${cfg.artifactsRepo.split("/")[1]}/`,
+              },
+            ]
+          : [
+              { repo: cfg.targetRepo, role: "engineering_repo", visibility: "public" },
+              {
+                repo: cfg.artifactsRepo,
+                role: "github_pages_artifacts",
+                visibility: "public",
+                artifactsBranch: cfg.artifactsBranch,
+                pagesBaseUrl: `https://${cfg.artifactsRepo.split("/")[0]}.github.io/${cfg.artifactsRepo.split("/")[1]}/`,
+              },
+            ],
       };
     }
 

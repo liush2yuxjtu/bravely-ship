@@ -74,7 +74,7 @@ export default slackChannel({
           replyText = [
             `Model: \`deepseek/${modelId}\` (official API) | Channel card: \`${card.channel}\``,
             `Memory: Vercel Blob channel slot (\`channel\`) | Routines: dynamic schedules enabled`,
-            `Ambient watch: ${watched ? (muted ? "muted" : "active") : "off"} | Repos: \`${gh.targetRepo}\`, Artifacts Pages: \`https://${gh.artifactsRepo.split("/")[0]}.github.io/${gh.artifactsRepo.split("/")[1]}/\``,
+            `Ambient watch: ${watched ? (muted ? "muted" : "active") : "off"} | Repo: \`${gh.targetRepo}\` | Artifacts Pages (\`${gh.artifactsBranch}\`): \`https://${gh.artifactsRepo.split("/")[0]}.github.io/${gh.artifactsRepo.split("/")[1]}/\``,
           ].join("\n");
         } else if (bang.cmd === "rules") {
           replyText = [
