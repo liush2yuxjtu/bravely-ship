@@ -1,5 +1,6 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
+import { publishArtifactToGitHubPages } from "../lib/github-client.js";
 
 function esc(value: string): string {
   return value
@@ -32,8 +33,16 @@ export default defineTool({
         }),
       )
       .optional(),
+    slug: z
+      .string()
+      .optional()
+      .describe("Optional stable URL slug for GitHub Pages."),
+    publish: z
+      .boolean()
+      .default(true)
+      .describe("Publish the generated HTML to GitHub Pages and return its live URL."),
   }),
-  async execute({ mode, title, promptText, topics }) {
+  async execute({ mode, title, promptText, topics, slug, publish }) {
     const { createHash } = await import("node:crypto");
     const parsedTopics =
       topics && topics.length > 0
@@ -100,13 +109,26 @@ export default defineTool({
 </script>
 </body>
 </html>`;
+    const published = publish
+      ? await publishArtifactToGitHubPages({
+          title,
+          slug,
+          html,
+          kind: "voice-studio",
+        })
+      : null;
+
     return {
       status: "PASS",
       mode,
       topicCount: parsedTopics.length,
       bytes: Buffer.byteLength(html, "utf8"),
       sha256_16: createHash("sha256").update(html).digest("hex").slice(0, 16),
-      html,
+      published: published?.published ?? false,
+      pagesUrl: published?.pagesUrl ?? null,
+      repoUrl: published?.repoUrl ?? null,
+      commitSha: published?.commitSha ?? null,
+      publishError: published?.error ?? null,
     };
   },
 });

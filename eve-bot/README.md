@@ -1,32 +1,32 @@
 # bravely-ship-eve-bot (Vercel `eve` + Vercel Connect Slack Bot)
 
-A real Vercel **eve** (`eve@1.20.0`) + **Vercel Connect** (`@vercel/connect`) Slack Agent that implements per-channel `<=100`-line `AGENTS.md` guardrails (instead of a centralized Team Brain), `DESIGN.md` audits, interactive offline HTML Artifact handoffs, Voice Studio generators, and **Claude Tag** Slack teammate behavior powered by the official **DeepSeek API** (`https://api.deepseek.com`).
+A production Vercel **eve** (`eve@1.20.0`) + **Vercel Connect** (`@vercel/connect`) Slack Agent achieving full 12-dimension **Claude Tag** parity powered by the official **DeepSeek API** (`https://api.deepseek.com`, default `deepseek-flash`).
 
-## What's Inside
+## 12-Dimension Claude Tag Architecture
 
-- `agent/agent.ts`: Direct official DeepSeek API provider via `@ai-sdk/deepseek` (`DEEPSEEK_API_KEY`, default model `deepseek-flash`, configurable via `DEEPSEEK_MODEL`, `reasoning: "high"`).
-- `agent/instructions.md`: Claude Tag Slack teammate behavioral prompt (adapted from `asgeirtj/system_prompts_leaks/Anthropic/claude-tag.md` — silence-first posture, reader-first brevity, silent 10+2 zero-tell self-check, verification gate, composure under stakes, and DeepSeek verbosity guardrails).
-- `agent/instructions/channel-rules.ts`: Dynamic per-Slack-channel guardrail injector (`defineDynamic`) reading `agent/lib/channel-registry.ts`.
-- `agent/channels/slack.ts`: Zero-secret Slack channel powered by `connectSlackCredentials` from `@vercel/connect/eve`, Claude Tag-style `onMessage` silence/deferred-thread routing, `messageContext: { users: true }`, and `/bravely` slash command.
-- `agent/tools/`: Typed Zod tools (`channel_rules_lint`, `design_lock_audit`, `generate_handoff_artifact`, `generate_voice_studio`, `no_reply`).
-- `agent/skills/`: All 6 `bravely-ship` Agent Skills + 4 `handoff-artifact` Playbooks loaded on demand via `eve__skill`.
+- `agent/agent.ts`: Direct official DeepSeek API (`@ai-sdk/deepseek`, default `deepseek-flash`, `reasoning: "high"`) + `limits.sessionUsage` window spend cap (`200k` uncached input / `25k` output tokens, 7-day timeout).
+- `agent/instructions.md`: Claude Tag teammate behavioral prompt (silence-first gate, 10+2 zero-tell self-check, verification gate, composure under stakes) + dynamic per-channel `<=100`-line guardrail card (`agent/instructions/channel-rules.ts`).
+- `agent/channels/slack.ts`: Zero-secret Vercel Connect Slack channel with `!help` / `!status` / `!rules` / `!mute` / `!unmute` / `!budget` / `!model` bang commands, multiplayer steering (`turnPolicy: { mode: "steer", principal: "retain" }`), unmentioned thread follow-up (`status: "deferred"` + `no_reply`), and top-level ambient listening (`agent/lib/ambient/goals.ts` + `filter.ts`).
+- `agent/memory/channel.ts`: Persistent per-Slack-channel memory backed by private Vercel Blob (`EVE_MEMORY_BLOB`).
+- `agent/tools/generate_handoff_artifact.ts` & `generate_voice_studio.ts`: Self-contained HTML Artifacts auto-published to **GitHub Pages** (`https://liush2yuxjtu.github.io/bravely-ship-artifacts/artifacts/<slug>/`).
+- `agent/tools/github_repo_pr.ts`: GitHub repo read/list, Vercel Linux Cloud Sandbox command execution (`ctx.getSandbox()`), and Draft PR creation with `<!-- claude-slack-attribution -->` footer & denied-path blocking.
+- `agent/schedules/routines.ts`: Dynamic Slack routines (`channel` & `personal` scopes, cron/delay/single).
+- `agent/connections/personal-github.ts`: Per-user isolated GitHub MCP OAuth connection via Vercel Connect (`principalType: "user"`).
+- `evals/`: Anthropic `build-eval.md` + `eval-audit.md` benchmark suite (`npm run benchmark:deepseek`) & native `eve eval`.
 
-## Required Environment Variable
+## Required Environment Variables
 
-Set your official DeepSeek API key from `https://platform.deepseek.com/api_keys`:
+- `DEEPSEEK_API_KEY` (Secret) — Official DeepSeek API key (`https://platform.deepseek.com/api_keys`)
+- `GITHUB_TOKEN` (Secret) — GitHub token with `repo` scope for GitHub Pages Artifacts & PRs
+- `GITHUB_ARTIFACTS_REPO` (default: `liush2yuxjtu/bravely-ship-artifacts`)
+- `GITHUB_TARGET_REPO` (default: `liush2yuxjtu/bravely-ship`)
+- `EVE_MEMORY_BLOB_STORE_ID` — Provisioned automatically via `eve integration setup file-memory`
+- Optional: `DEEPSEEK_MODEL` (`deepseek-flash` | `deepseek-v4-pro`), `VERCEL_CONNECT_GITHUB_UID`
 
-- Locally in `eve-bot/.env.local` (gitignored): `DEEPSEEK_API_KEY=sk-...`
-- On Vercel (`bravely-ship-eve`): `vercel env add DEEPSEEK_API_KEY production`
-
-Optional overrides:
-- `DEEPSEEK_MODEL` (default: `deepseek-flash`; also supports `deepseek-v4-pro`)
-- `DEEPSEEK_BASE_URL` (default: `https://api.deepseek.com`)
-
-## Local Development & Verification
+## Verification
 
 ```bash
-npm run typecheck
-npm run build
-npm exec -- eve info
+npm run typecheck && npm run build && npm exec -- eve info
 node tests/e2e-live.mjs --url https://bravely-ship-eve.vercel.app
+npm run benchmark:deepseek -- --self-test
 ```

@@ -1,5 +1,6 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
+import { publishArtifactToGitHubPages } from "../lib/github-client.js";
 
 function esc(value: string): string {
   return value
@@ -45,6 +46,14 @@ export default defineTool({
     checks: z
       .array(z.object({ command: z.string(), status: z.string() }))
       .optional(),
+    slug: z
+      .string()
+      .optional()
+      .describe("Optional stable URL slug for GitHub Pages (re-publishing updates the same URL)."),
+    publish: z
+      .boolean()
+      .default(true)
+      .describe("Publish the generated HTML Artifact to GitHub Pages and return its live URL."),
   }),
   async execute(input) {
     const { createHash } = await import("node:crypto");
@@ -119,13 +128,26 @@ export default defineTool({
 </body>
 </html>`;
     const sha256 = createHash("sha256").update(html).digest("hex").slice(0, 16);
+    const published = input.publish
+      ? await publishArtifactToGitHubPages({
+          title: input.title,
+          slug: input.slug,
+          html,
+          kind: "handoff",
+        })
+      : null;
+
     return {
       status: "PASS",
       mode: input.mode,
       bytes: Buffer.byteLength(html, "utf8"),
       sha256_16: sha256,
       offlineSelfContained: true,
-      html,
+      published: published?.published ?? false,
+      pagesUrl: published?.pagesUrl ?? null,
+      repoUrl: published?.repoUrl ?? null,
+      commitSha: published?.commitSha ?? null,
+      publishError: published?.error ?? null,
     };
   },
 });
