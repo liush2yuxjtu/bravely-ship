@@ -21,6 +21,7 @@
     "./skills/verify-gate",
     "./skills/handoff-artifact",
     "./skills/bravely-ship",
-    "./skills/voice-studio"
+    "./skills/voice-studio",
+    "./skills/zoomcut"
   ]
 }

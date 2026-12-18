@@ -1,0 +1,7 @@
+interface:
+  display_name: "ZoomCut"
+  short_description: "Pure-GUI Screen Studio zoom videos with --story approval & f(t)"
+  default_prompt: "Use $zoomcut (or /zoomcut --story to confirm a user story before recording) to capture a pure-GUI, flicker-free Screen Studio zoom-in/out user-journey video for [CONTENT] with zero covers, zero subtitles, zero guidance overlays, f(t) playback control, and clean cuts."
+
+policy:
+  allow_implicit_invocation: true

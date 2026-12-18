@@ -38,7 +38,7 @@ def run_cmd(cmd: list[str], expect_codes: tuple[int, ...] = (0,)) -> subprocess.
 def test_plugin_structure() -> None:
     manifest = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     assert manifest["name"] == "bravely-ship"
-    assert len(manifest["skills"]) == 6
+    assert len(manifest["skills"]) == 7
     for rel in manifest["skills"]:
         skill_md = PLUGIN_ROOT / rel / "SKILL.md"
         assert skill_md.exists(), f"Missing {skill_md}"
@@ -221,8 +221,9 @@ def test_installer(tmp: Path) -> None:
     fake_repo = tmp / "target-repo"
     fake_repo.mkdir()
     run_cmd(["bash", str(SCRIPTS / "install.sh"), "--target", "repo", "--dir", str(fake_repo), "--copy"])
-    for skill in ("channel-rules", "design-lock", "verify-gate", "handoff-artifact", "bravely-ship", "voice-studio"):
+    for skill in ("channel-rules", "design-lock", "verify-gate", "handoff-artifact", "bravely-ship", "voice-studio", "zoomcut"):
         assert (fake_repo / ".agents" / "skills" / skill / "SKILL.md").exists()
+    assert (fake_repo / ".agents" / "skills" / "zoomcut" / "scripts" / "studio_ft_engine.py").exists()
     assert (fake_repo / ".agents" / "bravely-ship" / "scripts" / "handoff_gen.py").exists()
 
 
