@@ -17,7 +17,7 @@ python3 plugin/tests/test_plugin_e2e.py
 cd eve-bot && npm run typecheck && npm run build && npm exec -- eve info
 
 # 3. Live production HTTP E2E test
-node eve-bot/tests/e2e-live.mjs --url https://bravely-ship-eve.vercel.app
+cd eve-bot && node tests/e2e-live.mjs --url https://bravely-ship-eve.vercel.app
 ```
 
 ## Live Deployment & Slack Workspace
