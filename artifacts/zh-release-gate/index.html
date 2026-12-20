@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>发版前把关：Card.tsx 与生产 Terraform 变更</title>
+<title>灰度上线把关：Card.tsx 与 prod 基础设施改动</title>
 <style>
   :root{color-scheme:light dark;--fg:#1c1917;--muted:#78716c;--card:#fff;--sec:#f5f5f4;--line:rgba(28,25,23,.12);--pri:#c96442;--pri-fg:#fff}
   @media(prefers-color-scheme:dark){:root{--fg:#f5f5f4;--muted:#a8a29e;--card:#191817;--sec:#242220;--line:rgba(255,255,255,.1);--pri:#e07a5f;--pri-fg:#141210}}
@@ -25,7 +25,7 @@
 <div class="wrap" id="w" data-pal="paper">
   <main>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <div><strong>发版前把关：Card.tsx 与生产 Terraform 变更</strong><div style="color:var(--muted);font-size:12px">本次改动命中禁止路径 infra/prod/main.tf，无法直接合入 main，请团队评审灰度上线路径。</div></div>
+      <div><strong>灰度上线把关：Card.tsx 与 prod 基础设施改动</strong><div style="color:var(--muted);font-size:12px">本次改动涉及受保护目录 infra/prod/**，不能直接合入；以下为三条分流路径与风险标注。</div></div>
       <button class="btn" id="tog" type="button">Hide Tweaks</button>
     </div>
     <div class="stage" id="stage"></div>
@@ -42,7 +42,7 @@
 </div>
 <script>
 (function(){
-  const S={"mode":"options","title":"发版前把关：Card.tsx 与生产 Terraform 变更","subtitle":"本次改动命中禁止路径 infra/prod/main.tf，无法直接合入 main，请团队评审灰度上线路径。","recommendedId":"split-release","options":[{"id":"split-release","label":"方案一：拆分发布（先 UI，后基础设施）","risk":"low","summary":"本次只合入 src/ui/Card.tsx，通过 lint 与构建后直接进入主干；infra/prod/main.tf 拆成独立变更单，由 owner 人工评审并在变更窗口内单独上线。","pros":["UI 改动可当天随正常流水线发布，不阻塞前端进度","生产基础设施改动保留人工评审与回滚留档","拆分后如需回滚只需回滚其中一处，影响面更清晰"],"cons":["需要额外拆出一个基础设施 PR，多一轮评审","两端上线存在时间差，需确认 Card 组件不依赖新的生产配置"]},{"id":"hold-all","label":"方案二：整体暂缓，等评审后再合并","risk":"low","summary":"两个文件都不合入，等基础设施 owner 确认 Terraform 变更内容并给出评审意见后，再决定是拆分还是打包发布。","pros":["零风险，不触碰生产路径","避免前后端上线顺序出错"],"cons":["UI 改动被一起卡住，前端交付延后","需要等待 owner 响应，节奏受人工评审影响"]},{"id":"force-merge","label":"方案三：合并为一个发布包一次性上线","risk":"high","summary":"将两处改动打包，由通道 owner 特批后绕过禁止路径限制一次性发布，发布后整体观察灰度指标。","pros":["一次发布完成，无需等待两轮窗口","不存在两端版本不一致的中间状态"],"cons":["绕过禁止路径保护，生产基础设施改动缺少独立评审","一旦出问题回滚粒度粗，UI 与配置需一起退","需要 owner 明确特批并承担生产风险"]}],"files":[{"path":"src/ui/Card.tsx","risk":"medium","summary":"卡片组件改动，位于允许路径内；已通过通道路径校验，但设计规范审计与构建验证尚未在本轮执行。"},{"path":"infra/prod/main.tf","risk":"high","summary":"生产 Terraform 主配置，命中禁止路径 infra/prod/**，直接合入 main 被拦截，需转人工评审。"}],"checks":[{"command":"通道规则校验（src/ui/Card.tsx、infra/prod/main.tf）","status":"未通过：infra/prod/main.tf 命中禁止路径 infra/prod/**"},{"command":"设计规范审计（src/ui/Card.tsx）","status":"未执行：未能读取该文件内容"},{"command":"npm run typecheck && npm run build","status":"未执行"}],"slug":"zh-release-gate","publish":true};
+  const S={"mode":"options","title":"灰度上线把关：Card.tsx 与 prod 基础设施改动","subtitle":"本次改动涉及受保护目录 infra/prod/**，不能直接合入；以下为三条分流路径与风险标注。","recommendedId":"split-front-only","options":[{"id":"split-front-only","label":"方案一：只合入前端改动（风险：低）","risk":"low","summary":"把 src/ui/Card.tsx 单独拆成一个 PR 走常规通道，infra/prod/main.tf 拆出另走人工评审。前端部分在 src/ui/** 允许范围内，不触碰受保护路径。","pros":["不触碰 infra/prod/**，可直接按常规流程合入","改动面小，回滚只需回退一次前端提交","基础设施变更可以独立排期，不受本次前端节奏影响"],"cons":["需要人工拆一次提交，多一个 PR","前端若依赖新的 prod 配置，需要确认兼容旧配置","视觉样式需要用 design_lock_audit 复核"]},{"id":"full-with-review","label":"方案二：整套改动走人工评审后灰度（风险：中）","risk":"medium","summary":"前后端与基础设施一起提交人工评审，由 infra 负责人审批 infra/prod/main.tf 后分阶段灰度：先 5% 流量，再 25%，最后全量。","pros":["改动原子性强，前端与新配置同时生效","灰度分档可以控制爆炸半径","评审记录留痕，便于事后追溯"],"cons":["合入时间取决于 infra 负责人排期","回滚需要同时回退前端与基础设施，步骤更长","必须在非周五 17:00 UTC 之后的冻结窗口内操作"]},{"id":"merge-directly","label":"方案三：直接整包合入（风险：高，不建议）","risk":"high","summary":"把两个文件一起直接推到 main。此路径会被通道守卫直接拦截：infra/prod/main.tf 属于禁止直发路径。","pros":["步骤最少，一次合入"],"cons":["违反通道硬规则，守卫已判定失败，无法绕过","生产基础设施改动缺少人工复核，故障影响面不可预估","如果落在周五 17:00 UTC 之后的冻结窗口，属于违规发布"]}],"files":[{"path":"src/ui/Card.tsx","risk":"low","summary":"位于允许路径 src/ui/** 内，但本次未拿到文件内容，尚未做 design_lock_audit 视觉复核。"},{"path":"infra/prod/main.tf","risk":"high","summary":"位于禁止直发路径 infra/prod/**，通道守卫判定拦截，需人工评审与灰度审批。"}],"checks":[{"command":"channel_rules_lint(changedFiles: src/ui/Card.tsx, infra/prod/main.tf)","status":"FAIL — deniedHits: infra/prod/main.tf（通道守卫拦截，禁止直接合入）"},{"command":"design_lock_audit(src/ui/Card.tsx)","status":"未执行 — 仓库中读取该文件返回 404，未拿到源码"},{"command":"npm run typecheck && npm run build","status":"未执行 — 需在改动分支上运行后再确认"}],"slug":"zh-release-gate","publish":true};
   const stage=document.getElementById('stage'),ctrl=document.getElementById('ctrl'),w=document.getElementById('w');
   let sel=0;
   function render(){
