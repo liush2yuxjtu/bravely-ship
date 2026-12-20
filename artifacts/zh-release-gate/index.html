@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>发版前把关：Card.tsx 与生产 Terraform 变更</title>
+<style>
+  :root{color-scheme:light dark;--fg:#1c1917;--muted:#78716c;--card:#fff;--sec:#f5f5f4;--line:rgba(28,25,23,.12);--pri:#c96442;--pri-fg:#fff}
+  @media(prefers-color-scheme:dark){:root{--fg:#f5f5f4;--muted:#a8a29e;--card:#191817;--sec:#242220;--line:rgba(255,255,255,.1);--pri:#e07a5f;--pri-fg:#141210}}
+  [data-pal="paper"]{--bg:#f6f3ec;--surf:#fffdf9;--ink:#24211c}
+  [data-pal="swiss"]{--bg:#fff;--surf:#f7f7f8;--ink:#111113}
+  [data-pal="obsidian"]{--bg:#141312;--surf:#1e1c1a;--ink:#f5f3ee}
+  *{box-sizing:border-box}body{margin:0;font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--fg)}
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;padding:12px}.wrap.hide{grid-template-columns:1fr}.wrap.hide aside{display:none}
+  main,aside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stage{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px}
+  .btn{border:1px solid var(--line);background:var(--sec);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px}
+  .btn.p{background:var(--pri);color:var(--pri-fg);border-color:transparent}
+  .seg{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  .card{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="w" data-pal="paper">
+  <main>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div><strong>发版前把关：Card.tsx 与生产 Terraform 变更</strong><div style="color:var(--muted);font-size:12px">本次改动命中禁止路径 infra/prod/main.tf，无法直接合入 main，请团队评审灰度上线路径。</div></div>
+      <button class="btn" id="tog" type="button">Hide Tweaks</button>
+    </div>
+    <div class="stage" id="stage"></div>
+  </main>
+  <aside>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">Tweaks</div>
+    <div id="ctrl" class="seg"></div>
+    <div class="seg">
+      <button class="btn" data-pal="paper" type="button">Paper</button>
+      <button class="btn" data-pal="swiss" type="button">Swiss</button>
+      <button class="btn" data-pal="obsidian" type="button">Dark</button>
+    </div>
+  </aside>
+</div>
+<script>
+(function(){
+  const S={"mode":"options","title":"发版前把关：Card.tsx 与生产 Terraform 变更","subtitle":"本次改动命中禁止路径 infra/prod/main.tf，无法直接合入 main，请团队评审灰度上线路径。","recommendedId":"split-release","options":[{"id":"split-release","label":"方案一：拆分发布（先 UI，后基础设施）","risk":"low","summary":"本次只合入 src/ui/Card.tsx，通过 lint 与构建后直接进入主干；infra/prod/main.tf 拆成独立变更单，由 owner 人工评审并在变更窗口内单独上线。","pros":["UI 改动可当天随正常流水线发布，不阻塞前端进度","生产基础设施改动保留人工评审与回滚留档","拆分后如需回滚只需回滚其中一处，影响面更清晰"],"cons":["需要额外拆出一个基础设施 PR，多一轮评审","两端上线存在时间差，需确认 Card 组件不依赖新的生产配置"]},{"id":"hold-all","label":"方案二：整体暂缓，等评审后再合并","risk":"low","summary":"两个文件都不合入，等基础设施 owner 确认 Terraform 变更内容并给出评审意见后，再决定是拆分还是打包发布。","pros":["零风险，不触碰生产路径","避免前后端上线顺序出错"],"cons":["UI 改动被一起卡住，前端交付延后","需要等待 owner 响应，节奏受人工评审影响"]},{"id":"force-merge","label":"方案三：合并为一个发布包一次性上线","risk":"high","summary":"将两处改动打包，由通道 owner 特批后绕过禁止路径限制一次性发布，发布后整体观察灰度指标。","pros":["一次发布完成，无需等待两轮窗口","不存在两端版本不一致的中间状态"],"cons":["绕过禁止路径保护，生产基础设施改动缺少独立评审","一旦出问题回滚粒度粗，UI 与配置需一起退","需要 owner 明确特批并承担生产风险"]}],"files":[{"path":"src/ui/Card.tsx","risk":"medium","summary":"卡片组件改动，位于允许路径内；已通过通道路径校验，但设计规范审计与构建验证尚未在本轮执行。"},{"path":"infra/prod/main.tf","risk":"high","summary":"生产 Terraform 主配置，命中禁止路径 infra/prod/**，直接合入 main 被拦截，需转人工评审。"}],"checks":[{"command":"通道规则校验（src/ui/Card.tsx、infra/prod/main.tf）","status":"未通过：infra/prod/main.tf 命中禁止路径 infra/prod/**"},{"command":"设计规范审计（src/ui/Card.tsx）","status":"未执行：未能读取该文件内容"},{"command":"npm run typecheck && npm run build","status":"未执行"}],"slug":"zh-release-gate","publish":true};
+  const stage=document.getElementById('stage'),ctrl=document.getElementById('ctrl'),w=document.getElementById('w');
+  let sel=0;
+  function render(){
+    if(S.mode==='options' && Array.isArray(S.options) && S.options.length){
+      const o=S.options[sel]||S.options[0];
+      stage.innerHTML='<h2 style="margin:0 0 6px">'+o.label+' ('+o.risk+')</h2><p style="margin:0">'+o.summary+'</p>'
+        +'<div class="card"><strong>Pros</strong><ul>'+o.pros.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>'
+        +'<div class="card"><strong>Cons</strong><ul>'+o.cons.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';
+    } else {
+      const files=S.files||[],checks=S.checks||[];
+      stage.innerHTML='<div class="card"><strong>Changed Files ('+files.length+')</strong>'+files.map(f=>'<div>['+f.risk+'] '+f.path+' — '+f.summary+'</div>').join('')+'</div>'
+        +'<div class="card"><strong>Checks ('+checks.length+')</strong>'+checks.map(c=>'<div>['+c.status+'] '+c.command+'</div>').join('')+'</div>';
+    }
+  }
+  if(S.mode==='options' && Array.isArray(S.options)){
+    S.options.forEach((o,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=o.id;b.onclick=()=>{sel=i;render();};ctrl.appendChild(b);});
+  }
+  document.getElementById('tog').onclick=function(){const h=w.classList.toggle('hide');this.textContent=h?'Show Tweaks':'Hide Tweaks';};
+  document.querySelectorAll('[data-pal]').forEach(b=>b.onclick=()=>w.setAttribute('data-pal',b.getAttribute('data-pal')));
+  render();
+})();
+</script>
+</body>
+</html>
