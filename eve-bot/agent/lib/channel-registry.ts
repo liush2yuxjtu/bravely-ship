@@ -55,6 +55,21 @@ export const CHANNEL_RULE_CARDS: Record<string, ChannelRuleCard> = {
       "Escalate database migrations via a diff HTML Artifact before merging.",
     ],
   },
+  // DingTalk China lab group template (bound via DINGTALK_BRAVELY_SHIP_CONVERSATION_IDS)
+  "DINGTALK_BRAVELY_SHIP_LAB": {
+    channelId: "DINGTALK_BRAVELY_SHIP_LAB",
+    channel: "#bravely-ship-lab-dingtalk",
+    owner: "fullstack",
+    maxLines: 100,
+    verifyCmd: "cd eve-bot && npm run typecheck && npm run build && npm exec -- eve info",
+    allowPaths: ["plugin/**", "eve-bot/agent/**", "eve-bot/tests/**", "README.md", "AGENTS.md"],
+    denyPaths: [".env*", ".vercel/**", ".github/workflows/**", "infra/prod/**"],
+    hardRules: [
+      "Keep AGENTS.md and per-channel rule cards at or below 100 lines.",
+      "Never fabricate unexecuted verification results; label unchecked items as unverified.",
+      "Escalate cross-boundary or denied-path changes via generate_handoff_artifact with publish=true.",
+    ],
+  },
 };
 
 export const DEFAULT_CHANNEL_RULE_CARD: ChannelRuleCard = {
@@ -72,9 +87,25 @@ export const DEFAULT_CHANNEL_RULE_CARD: ChannelRuleCard = {
   ],
 };
 
+function getConfiguredDingTalkLabIds(): Set<string> {
+  const raw = process.env.DINGTALK_BRAVELY_SHIP_CONVERSATION_IDS ?? "";
+  return new Set(
+    raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0),
+  );
+}
+
 export function getChannelRuleCard(channelId?: string | null): ChannelRuleCard {
   if (channelId && CHANNEL_RULE_CARDS[channelId]) {
     return CHANNEL_RULE_CARDS[channelId];
+  }
+  if (channelId && getConfiguredDingTalkLabIds().has(channelId)) {
+    return {
+      ...CHANNEL_RULE_CARDS.DINGTALK_BRAVELY_SHIP_LAB,
+      channelId,
+    };
   }
   return DEFAULT_CHANNEL_RULE_CARD;
 }

@@ -2,7 +2,7 @@
 /**
  * End-to-end live HTTP verification for bravely-ship-eve-bot deployed on Vercel.
  * Usage:
- *   node tests/e2e-live.mjs --url https://bravely-ship-eve.vercel.app [--session <existing-id>]
+ *   node .agents/skills/verify/scripts/e2e-live.mjs --url https://bravely-ship-eve.vercel.app [--session <existing-id>]
  */
 
 import { readFileSync, existsSync } from "node:fs";

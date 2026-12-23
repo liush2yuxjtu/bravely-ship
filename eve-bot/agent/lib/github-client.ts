@@ -28,14 +28,24 @@ function slugify(input: string): string {
 async function ghFetch<T = unknown>(
   path: string,
   init: RequestInit = {},
-  tokenOverride?: string,
 ): Promise<{ ok: boolean; status: number; data: T }> {
-  const token = tokenOverride || getGitHubConfig().token;
+  const { token, targetRepo, artifactsRepo } = getGitHubConfig();
+  const url = new URL(`${GITHUB_API}${path}`);
+  const [, resource, owner, repo] = url.pathname.split("/", 4);
+  const requestedRepo = `${owner}/${repo}`.toLowerCase();
+  if (
+    url.origin !== GITHUB_API ||
+    resource !== "repos" ||
+    ![targetRepo, artifactsRepo].some(configured => configured.toLowerCase() === requestedRepo)
+  ) {
+    throw new Error("Repository is not configured for the shared GitHub connection.");
+  }
   if (!token) {
     throw new Error("GITHUB_TOKEN is not configured in the server environment.");
   }
-  const res = await fetch(`${GITHUB_API}${path}`, {
+  const res = await fetch(url, {
     ...init,
+    redirect: "error",
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
@@ -258,4 +268,113 @@ export async function createAttributedPullRequest(params: {
     branch: params.branchName,
     baseBranch,
   };
+}
+
+export async function getCommitDiff(repo: string, sha = "HEAD") {
+  const endpoint =
+    sha === "HEAD"
+      ? `/repos/${repo}/commits?per_page=5`
+      : `/repos/${repo}/commits/${encodeURIComponent(sha)}`;
+  const res = await ghFetch<unknown>(endpoint);
+  if (!res.ok) {
+    throw new Error(`GitHub commit lookup failed (HTTP ${res.status})`);
+  }
+  if (Array.isArray(res.data)) {
+    return {
+      commits: res.data.slice(0, 5).map((c: Record<string, unknown>) => {
+        const commit = (c.commit ?? {}) as Record<string, unknown>;
+        const author = (commit.author ?? {}) as Record<string, unknown>;
+        return {
+          sha: String(c.sha ?? "").slice(0, 7),
+          message: String(commit.message ?? "").split("\n")[0],
+          date: String(author.date ?? ""),
+          url: String(c.html_url ?? ""),
+        };
+      }),
+    };
+  }
+  const c = res.data as Record<string, unknown>;
+  const commit = (c.commit ?? {}) as Record<string, unknown>;
+  const stats = (c.stats ?? {}) as { additions?: number; deletions?: number };
+  const files = Array.isArray(c.files)
+    ? (c.files as Array<Record<string, unknown>>).slice(0, 20).map((f) => ({
+        path: String(f.filename ?? ""),
+        status: String(f.status ?? ""),
+        additions: Number(f.additions ?? 0),
+        deletions: Number(f.deletions ?? 0),
+        patch: String(f.patch ?? "").slice(0, 1200),
+      }))
+    : [];
+  return {
+    sha: String(c.sha ?? "").slice(0, 7),
+    message: String(commit.message ?? ""),
+    diffStat: `+${stats.additions ?? 0} -${stats.deletions ?? 0}`,
+    files,
+  };
+}
+
+export async function getPullRequestStatus(repo: string, prNumber: number) {
+  const prRes = await ghFetch<Record<string, unknown>>(`/repos/${repo}/pulls/${prNumber}`);
+  if (!prRes.ok) {
+    throw new Error(`GitHub PR #${prNumber} lookup failed (HTTP ${prRes.status})`);
+  }
+  const pr = prRes.data;
+  const head = (pr.head ?? {}) as { sha?: string; ref?: string };
+  let ciState = "unknown";
+  let checkRuns: Array<{ name: string; status: string; conclusion: string | null }> = [];
+  if (head.sha) {
+    const checksRes = await ghFetch<{
+      check_runs?: Array<{ name?: string; status?: string; conclusion?: string | null }>;
+    }>(`/repos/${repo}/commits/${encodeURIComponent(head.sha)}/check-runs`);
+    if (checksRes.ok && Array.isArray(checksRes.data.check_runs)) {
+      checkRuns = checksRes.data.check_runs.map((r) => ({
+        name: r.name ?? "check",
+        status: r.status ?? "unknown",
+        conclusion: r.conclusion ?? null,
+      }));
+      if (checkRuns.length > 0) {
+        const allGreen = checkRuns.every((r) => r.conclusion === "success" || r.conclusion === "skipped");
+        const anyFailed = checkRuns.some((r) => r.conclusion === "failure" || r.conclusion === "timed_out");
+        ciState = anyFailed ? "CI failed" : allGreen ? "CI green" : "CI running";
+      }
+    }
+  }
+  const additions = Number(pr.additions ?? 0);
+  const deletions = Number(pr.deletions ?? 0);
+  return {
+    number: Number(pr.number ?? prNumber),
+    title: String(pr.title ?? ""),
+    url: String(pr.html_url ?? ""),
+    draft: Boolean(pr.draft),
+    state: String(pr.state ?? "open"),
+    diffStat: `+${additions} -${deletions}`,
+    ciState,
+    checkRuns,
+  };
+}
+
+export function resolveCodeOwnerFromText(codeownersText: string, filePath: string): string[] {
+  const clean = filePath.replace(/^\/+/, "");
+  let matchedOwners: string[] = [];
+  for (const rawLine of codeownersText.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const [pattern, ...owners] = line.split(/\s+#/, 1)[0].split(/\s+/);
+    if (pattern.startsWith("!")) continue;
+    const pat = pattern.replace(/^\/+/, "");
+    const anchored = pattern.startsWith("/") || pat.replace(/\/$/, "").includes("/");
+    const glob = pat.replace(/\*\*\/|\*\*|\*|\?|[.+^${}()|[\]\\]/g, token => {
+      if (token === "**/") return "(?:.*/)?";
+      if (token === "**") return ".*";
+      if (token === "*") return "[^/]*";
+      if (token === "?") return "[^/]";
+      return `\\${token}`;
+    });
+    const start = anchored ? "^" : "(?:^|/)";
+    const end = pat.endsWith("/") ? "" : "(?:/|$)";
+    if (new RegExp(`${start}${glob}${end}`).test(clean)) {
+      matchedOwners = owners;
+    }
+  }
+  return matchedOwners;
 }

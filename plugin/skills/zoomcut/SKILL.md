@@ -19,10 +19,17 @@ When invoked with `--story` (or when the user asks to confirm a user story befor
 
 1. **Phase 1 — Inspect & Draft User Story (Do NOT Record Yet)**:
    - Inspect the live target app's real DOM controls, layout, and interactive paths. Never invent unverified UI states.
+   - Open every story draft with a mandatory **Protagonist & Before/After Brief** before listing `B1..Bn`:
+     - **具体人物（Who）**: one specific, named user (never a generic "user").
+     - **岗位职责（Job）**: their exact title and accountability.
+     - **协作队友（Teammates / Stakeholders）**: named coworkers or decision-makers in the loop.
+     - **日常任务（Daily Task）**: the concrete high-stakes job-to-be-done they must ship.
+     - **过去做不到 vs 现在做得到（Before vs After Table）**: side-by-side table contrasting concrete blockers they **could not** solve before against what the product lets them do **now**.
    - Present a concise, beat-by-beat **User Story** (`B1..Bn`) covering:
-     - **User goal**: who is using the app and what real outcome they complete.
-     - **Feature road (`B1..Bn`)**: exact GUI clicks, drags, sliders, switches, and visible state changes in real play order.
-     - **Camera & pacing plan**: target zoom `z`, focus element, and dead-wait trimming.
+     - **Feature road (`B1..Bn`)**: exact GUI clicks, drags, sliders, switches, and visible state changes in real play order, following ONE single concrete task/entity end-to-end.
+     - **On-screen causal grounding**: never reference phantom off-screen events (e.g., "just left a meeting" when no meeting is shown); anchor B1 in visible GUI state (such as unread messages or an incoming alert), and make `Bn` directly resolve the exact task/ID created in `B1..B(n-1)`.
+     - **Developer-only mock boundary**: if recording requires mock external triggers (e.g., mock alert webhook or mock OAuth consent flow), explicitly mark them as developer-only recording fixtures isolated under test/fixture paths and never shipped to real production users.
+     - **Camera & pacing plan**: target zoom `z` (default `<= 1.32` unless inspecting a dedicated detail panel), focus element, and dead-wait trimming.
      - **Pure-GUI confirmation**: explicitly confirm zero covers, zero subtitles, and zero guidance overlays.
    - **STOP and wait for explicit human approval** (`approve` / `confirm` / `开录` / `GO`) before launching Playwright capture or FFmpeg rendering.
 2. **Phase 2 — Record & Deliver After Confirmation**:
@@ -57,11 +64,11 @@ Record **FULL GUI user play and the real user feature road only**:
 
 ## 2. Design the User History (`B1..Bn`)
 
-Structure `[CONTENT]` as a coherent 3–6 beat real-user journey rather than disconnected feature clicks:
+Structure `[CONTENT]` around **one specific protagonist** (具体人物 + 岗位职责 + 协作队友 + 日常任务) with a clear **Before vs After** shift (过去做不到 vs 现在做得到) on **one continuous task/entity** rather than disconnected feature clicks:
 
-- **B1 — Context & Entry**: establish the starting screen cleanly with zero loading spinners or tour popovers.
-- **B2..B(n-1) — Core Decisions & Actions**: perform real clicks, comparisons, uploads, or state transitions that visibly change the product state.
-- **Bn — Payoff & Proof**: reveal the resulting artifact, handoff, summary, or verified final state at full context (`zoom = 1.00`) long enough to read clearly.
+- **B1 — On-Screen Entry**: establish the starting screen cleanly using only visible on-screen cues (e.g., unread thread badge, incoming event, active workspace) with zero loading spinners, tour popovers, or unshown off-screen backstories.
+- **B2..B(n-1) — Causal Decisions & Actions**: perform real clicks, comparisons, approvals, or state transitions where each beat is directly triggered by the previous beat's visible outcome.
+- **Bn — Task-Matched Payoff & Proof**: reveal the resulting artifact, handoff, summary, or verified final state that resolves the **exact same task/ID** from earlier beats at full context (`zoom = 1.00`) long enough to read clearly.
 
 Inspect real DOM selectors, accessible names, and layout coordinates before scripting. Keep UI copy clean and assert zero leaked internal/developer tokens when the product surface is customer-facing.
 
@@ -101,10 +108,15 @@ The engine performs three deterministic passes:
 
 ## 6. Verify Before Delivering
 
-Verify all five layers before reporting completion:
+Verify all six layers before reporting completion:
 
 1. **Mathematical gate**: `all_passed == true`, `f_t_final >= 0.99`, `health == 1.0` on every sample, and `console_errors` / `fatal_errors` empty.
 2. **Anti-flicker gate**: confirm `anti_flicker.passed == true`, `anti_flicker.cfr_ok == true`, `anti_flicker.stutter_drops == 0`, and `anti_flicker.hold_shimmer_jolts == 0` in `<stem>-ft-trace.json` (or run `python3 .agents/skills/zoomcut/scripts/studio_ft_engine.py check-flicker <stem>.mp4 --trace <stem>-ft-trace.json`).
 3. **Cut & codec gate**: check `<stem>-ft-trace.json` for positive `cut_saved_s` (dead startup/gaps trimmed), `codec == "h264"`, `pix_fmt == "yuv420p"`, and expected dimensions/duration.
 4. **Visual frame & pure-GUI gate**: open and inspect `<stem>-filmstrip.png` and `<stem>-ft-curve.svg`. Verify the first frame is clean live GUI (zero splash/blank load and zero cover/title card), confirm zero subtitles/captions and zero guidance/coach-mark overlays across all 6 frames, verify zoomed regions stay centered and legible without clipping active controls, and confirm the payoff beat is clear.
-5. **Delivery scope**: keep outputs in the requested artifact or output directory by default. Copy into repo video folders (`videos/`, `deploy/app/site/videos/`, `deploy/app/site/posters/`) or deploy only when explicitly requested.
+5. **Dense 2-second 16-frame probe & 4 shareability gates (Mandatory)**: generate a dense 16-frame (`4x4`) probe contact sheet (`<stem>-dense-2s-probe.png`, ~1.5–2.0s interval across the full video) and visually inspect EVERY tile before shipping. Confirm all 4 shareability gates pass:
+   - **Clean stage (`clean_stage`)**: zero unrelated channel history, zero loading spinners, zero broken images, zero typos.
+   - **Zero developer clutter (`zero_dev_leak`)**: zero exposed debug panels (`TWEAKS`), slugs, internal eval metrics (`p@1`, `Code Graders`), or raw logs on customer-facing frames.
+   - **Zero edge clipping (`zero_edge_clip`)**: keep camera zoom gentle (`z <= 1.32` unless inspecting a dedicated detail panel) so no header labels, button copy, or active cards are clipped off the left/right edges on ANY tile.
+   - **Single-entity continuity (`single_entity_continuity`)**: follow ONE concrete user object end-to-end from opening input through final payoff with verifiable live state progression.
+6. **Delivery scope**: keep outputs in the requested artifact or output directory by default. Copy into repo video folders (`videos/`, `deploy/app/site/videos/`, `deploy/app/site/posters/`) or deploy only when explicitly requested.

@@ -21,169 +21,102 @@ from typing import Any
 SHARED_CSS = """
   :root {
     color-scheme: light dark;
-    --_fg: #1c1917;
-    --_muted-fg: #78716c;
-    --_card: #ffffff;
-    --_secondary: #f5f5f4;
-    --_border: rgba(28, 25, 23, 0.11);
-    --_primary: #c96442;
-    --_primary-fg: #ffffff;
-    --_radius: 12px;
-    --_seg-bg: rgba(120, 113, 108, 0.13);
-    --_seg-thumb: #ffffff;
-    --_seg-thumb-fg: #1c1917;
-    --_seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
-    --density-pad: 16px;
-    --density-gap: 14px;
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-soft: #faf9f6;
+    --ink: #181715;
+    --muted: #6b665e;
+    --line: rgba(24, 23, 21, 0.10);
+    --ok: #15803d;
+    --ok-bg: rgba(21, 128, 61, 0.10);
+    --warn: #b45309;
+    --warn-bg: rgba(180, 83, 9, 0.11);
+    --bad: #be123c;
+    --bad-bg: rgba(190, 18, 60, 0.10);
+    --brand: #181715;
+    --brand-fg: #ffffff;
+    --shadow: 0 10px 30px rgba(24, 23, 21, 0.06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --_fg: #f5f5f4;
-      --_muted-fg: #a8a29e;
-      --_card: #191817;
-      --_secondary: #242220;
-      --_border: rgba(255, 255, 255, 0.10);
-      --_primary: #e07a5f;
-      --_primary-fg: #141210;
-      --_seg-bg: rgba(255, 255, 255, 0.06);
-      --_seg-thumb: rgba(255, 255, 255, 0.14);
-      --_seg-thumb-fg: #fafaf9;
-      --_seg-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(0, 0, 0, 0.32);
+      --bg: #121211;
+      --surface: #1b1a18;
+      --surface-soft: #22201d;
+      --ink: #f5f3ee;
+      --muted: #a39d94;
+      --line: rgba(245, 243, 238, 0.11);
+      --ok: #4ade80;
+      --ok-bg: rgba(74, 222, 128, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --bad: #fb7185;
+      --bad-bg: rgba(251, 113, 133, 0.15);
+      --brand: #f5f3ee;
+      --brand-fg: #121211;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
   }
-  [data-palette="paper"] {
-    --art-bg: #f6f3ec; --art-surface: #fffdf9; --art-ink: #24211c; --art-muted: #6f685e;
-    --art-line: rgba(36, 33, 28, 0.13); --art-accent: #d96b43; --art-accent-soft: rgba(217, 107, 67, 0.12);
-    --art-ok: #1f7a5a; --art-ok-soft: rgba(31, 122, 90, 0.12); --art-warn: #b45309; --art-warn-soft: rgba(180, 83, 9, 0.12);
-    --art-bad: #b91c1c; --art-bad-soft: rgba(185, 28, 28, 0.12);
-  }
-  [data-palette="swiss"] {
-    --art-bg: #ffffff; --art-surface: #f7f7f8; --art-ink: #111113; --art-muted: #63636e;
-    --art-line: rgba(17, 17, 19, 0.12); --art-accent: #1d4ed8; --art-accent-soft: rgba(29, 78, 216, 0.10);
-    --art-ok: #15803d; --art-ok-soft: rgba(21, 128, 61, 0.10); --art-warn: #a16207; --art-warn-soft: rgba(161, 98, 7, 0.10);
-    --art-bad: #b91c1c; --art-bad-soft: rgba(185, 28, 28, 0.10);
-  }
-  [data-palette="forest"] {
-    --art-bg: #eef2ea; --art-surface: #f8faf6; --art-ink: #162925; --art-muted: #526862;
-    --art-line: rgba(22, 41, 37, 0.13); --art-accent: #176b59; --art-accent-soft: rgba(23, 107, 89, 0.12);
-    --art-ok: #1f7a5a; --art-ok-soft: rgba(31, 122, 90, 0.12); --art-warn: #a16207; --art-warn-soft: rgba(161, 98, 7, 0.12);
-    --art-bad: #b91c1c; --art-bad-soft: rgba(185, 28, 28, 0.12);
-  }
-  [data-palette="obsidian"] {
-    --art-bg: #141312; --art-surface: #1e1c1a; --art-ink: #f5f3ee; --art-muted: #9e988f;
-    --art-line: rgba(245, 243, 238, 0.12); --art-accent: #e8835c; --art-accent-soft: rgba(232, 131, 92, 0.16);
-    --art-ok: #52c494; --art-ok-soft: rgba(82, 196, 148, 0.15); --art-warn: #f59e0b; --art-warn-soft: rgba(245, 158, 11, 0.16);
-    --art-bad: #f87171; --art-bad-soft: rgba(248, 113, 113, 0.16);
-  }
-  [data-density="compact"] { --density-pad: 12px; --density-gap: 10px; }
-  [data-density="airy"] { --density-pad: 20px; --density-gap: 18px; }
-
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    margin: 0; padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
-    color: var(--_fg); font-size: 13px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
   }
-  .studio {
-    width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 14px; align-items: start;
+  body { padding: 28px 20px 44px; }
+  .shell { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .hero-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero-title { font-size: 28px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+  .hero-sub { margin-top: 6px; font-size: 15px; color: var(--muted); max-width: 60ch; }
+  .cta {
+    appearance: none; border: none; background: var(--brand); color: var(--brand-fg);
+    border-radius: 999px; padding: 11px 22px; font-size: 14px; font-weight: 700; cursor: pointer;
   }
-  .studio.tweaks-hidden { grid-template-columns: minmax(0, 1fr); }
-  .studio.tweaks-hidden .tweak-pane { display: none; }
-  @media (max-width: 680px) {
-    .studio { grid-template-columns: minmax(0, 1fr); }
+  .cta:hover { opacity: 0.92; }
+  .hero-visual {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+    padding: 24px 28px; box-shadow: var(--shadow);
   }
-  .canvas-card {
-    background: var(--_card); border: 1px solid var(--_border); border-radius: var(--_radius);
-    padding: var(--density-pad); display: flex; flex-direction: column; gap: var(--density-gap); min-width: 0;
+  .hero-svg-wrap {
+    width: 100%; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--line);
+    padding: 18px; display: flex; align-items: center; justify-content: center;
   }
-  .top-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding-bottom: 10px; border-bottom: 1px solid var(--_border);
+  .hero-svg-wrap svg { width: 100%; max-width: 780px; height: auto; display: block; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .opt-card {
+    background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 22px;
+    cursor: pointer; display: flex; flex-direction: column; gap: 14px;
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   }
-  .title-block h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
-  .title-block p { margin: 2px 0 0; font-size: 12px; color: var(--_muted-fg); }
-  .bar-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .btn {
-    border: 1px solid var(--_border); background: var(--_secondary); color: var(--_fg);
-    border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
-  }
-  .btn:hover { opacity: 0.9; }
-  .btn-primary {
-    background: var(--_primary); color: var(--_primary-fg); border-color: transparent;
-  }
-  .stage {
-    background: var(--art-bg); color: var(--art-ink); border: 1px solid var(--art-line);
-    border-radius: 12px; padding: var(--density-pad); display: flex; flex-direction: column; gap: var(--density-gap);
-  }
-  .kpi-row {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px;
-  }
-  .kpi {
-    background: var(--art-surface); border: 1px solid var(--art-line); border-radius: 10px; padding: 10px 12px;
-  }
-  .kpi-label { font-size: 11px; color: var(--art-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .kpi-val { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--art-ink); }
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
-    font-size: 11px; font-weight: 600; background: var(--art-accent-soft); color: var(--art-accent);
-  }
-  .badge-ok { background: var(--art-ok-soft); color: var(--art-ok); }
-  .badge-warn { background: var(--art-warn-soft); color: var(--art-warn); }
-  .badge-bad { background: var(--art-bad-soft); color: var(--art-bad); }
-  .panel {
-    background: var(--art-surface); border: 1px solid var(--art-line); border-radius: 10px; padding: 12px 14px;
-  }
-  .panel h2 { margin: 0 0 8px; font-size: 13px; font-weight: 650; color: var(--art-ink); }
-  .panel ul { margin: 0; padding-left: 18px; }
-  .panel li { margin: 4px 0; color: var(--art-ink); }
-  .muted { color: var(--art-muted); font-size: 12px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-  .file-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 8px 10px; border-bottom: 1px solid var(--art-line); font-size: 12px;
-  }
-  .file-row:last-child { border-bottom: none; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; }
-
-  /* Right Tweaks Sidebar */
-  .tweak-pane {
-    background: var(--_card); border: 1px solid var(--_border); border-radius: var(--_radius);
-    padding: 12px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 8px;
-  }
-  .tweak-head {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--_muted-fg);
-  }
-  .tweak-group { display: flex; flex-direction: column; gap: 6px; }
-  .tweak-label { font-size: 11px; font-weight: 600; color: var(--_muted-fg); }
-  .seg {
-    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
-    background: var(--_seg-bg); padding: 2px; border-radius: 8px;
-  }
-  .seg button {
-    border: none; background: transparent; color: var(--_muted-fg); padding: 5px 6px;
-    border-radius: 6px; font-size: 11.5px; font-weight: 500; cursor: pointer;
-  }
-  .seg button.active {
-    background: var(--_seg-thumb); color: var(--_seg-thumb-fg); box-shadow: var(--_seg-shadow); font-weight: 600;
-  }
-  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .swatch {
-    height: 26px; padding: 0; border-radius: 7px; border: 2px solid transparent;
-    box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.28); background-origin: border-box;
-    cursor: pointer; position: relative; overflow: hidden;
-  }
-  .swatch.active { border-color: var(--_primary); box-shadow: none; transform: scale(1.03); }
-  .copy-fallback {
-    display: none; flex-direction: column; gap: 6px; margin-top: 8px; padding: 10px;
-    background: var(--_secondary); border: 1px solid var(--_border); border-radius: 8px;
-  }
+  .opt-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .opt-card.active { border-color: var(--ok); box-shadow: var(--shadow); }
+  .opt-card.active.risk-medium { border-color: var(--warn); }
+  .opt-card.active.risk-high { border-color: var(--bad); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pill { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .pill.low { background: var(--ok-bg); color: var(--ok); }
+  .pill.medium { background: var(--warn-bg); color: var(--warn); }
+  .pill.high { background: var(--bad-bg); color: var(--bad); }
+  .pill.rec { background: var(--brand); color: var(--brand-fg); }
+  .opt-label { font-size: 19px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.25; }
+  .opt-summary { font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
+  .chip { font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 10px; line-height: 1.3; }
+  .chip.pro { background: var(--ok-bg); color: var(--ok); }
+  .chip.con { background: var(--warn-bg); color: var(--warn); }
+  .tile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 600px) { .tile-grid { grid-template-columns: 1fr; } }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .tile-num { font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .tile-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .area-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .area-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .area-title { font-size: 15px; font-weight: 750; }
+  .toast { text-align: right; font-size: 13px; font-weight: 700; color: var(--ok); min-height: 18px; }
+  .copy-fallback { display: none; flex-direction: column; gap: 6px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
   .copy-fallback.show { display: flex; }
-  .copy-fallback textarea {
-    width: 100%; min-height: 90px; font-family: ui-monospace, monospace; font-size: 11.5px;
-    background: var(--_card); color: var(--_fg); border: 1px solid var(--_border); border-radius: 6px; padding: 8px;
-  }
-  .toast { font-size: 11.5px; color: var(--art-ok); font-weight: 600; min-height: 16px; }
+  .copy-fallback textarea { width: 100%; min-height: 68px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--surface-soft); color: var(--ink); font-size: 13px; }
 """
 
 COPY_HELPER_JS = """
@@ -199,23 +132,13 @@ COPY_HELPER_JS = """
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function() {
-        if (toastEl) toastEl.textContent = 'Copied to clipboard.';
+        if (toastEl) toastEl.textContent = 'Choice copied.';
         if (fallbackWrap) fallbackWrap.classList.remove('show');
       }).catch(function() {
-        try {
-          if (fallbackArea && fallbackWrap) {
-            fallbackArea.value = text;
-            fallbackWrap.classList.add('show');
-            fallbackArea.select();
-            var ok = document.execCommand && document.execCommand('copy');
-            toastEl.textContent = ok ? 'Copied (fallback).' : 'Select & Cmd/Ctrl+C below.';
-            return;
-          }
-        } catch (e) {}
-        showFallback('Clipboard restricted. Press Cmd/Ctrl+C below.');
+        showFallback('Press Cmd/Ctrl+C to copy.');
       });
     } else {
-      showFallback('Select & press Cmd/Ctrl+C below.');
+      showFallback('Press Cmd/Ctrl+C to copy.');
     }
   }
 """
@@ -226,9 +149,9 @@ def safe_json_for_script(obj: Any) -> str:
 
 
 def render_options_html(spec: dict[str, Any]) -> str:
-    title = html.escape(str(spec.get("title", "Handoff Decision Board")))
-    subtitle = html.escape(str(spec.get("subtitle", "Review options via Tweaks sidebar instead of reading long diffs.")))
-    default_palette = str(spec.get("default_palette", "paper"))
+    title = html.escape(str(spec.get("title", "Decision Brief")))
+    raw_sub = str(spec.get("subtitle", ""))
+    subtitle = html.escape("Pick the clearest path forward at a glance." if (not raw_sub or "tweaks" in raw_sub.lower()) else raw_sub)
     data_js = safe_json_for_script(spec)
 
     return f"""<!DOCTYPE html>
@@ -241,187 +164,128 @@ def render_options_html(spec: dict[str, Any]) -> str:
 <style>{SHARED_CSS}</style>
 </head>
 <body>
-<div class="studio" id="studio" data-palette="{html.escape(default_palette)}" data-density="comfortable">
-  <main class="canvas-card">
-    <div class="top-bar">
-      <div class="title-block">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </div>
-      <div class="bar-actions">
-        <button class="btn" id="toggleTweaksBtn" type="button">Hide Tweaks</button>
-        <button class="btn btn-primary" id="copyBriefBtn" type="button">Copy Decision</button>
-      </div>
+<div class="shell">
+  <header class="hero-head">
+    <div>
+      <h1 class="hero-title">{title}</h1>
+      <p class="hero-sub">{subtitle}</p>
     </div>
-    <div class="stage" id="stage"></div>
-    <div class="toast" id="toast"></div>
-    <div class="copy-fallback" id="copyFallback">
-      <span class="muted">Manual copy fallback (auto-selected):</span>
-      <textarea id="copyFallbackArea" readonly></textarea>
-    </div>
-  </main>
-
-  <aside class="tweak-pane" aria-label="Tweaks Sidebar">
-    <div class="tweak-head"><span>Tweaks</span><span class="mono" id="activeIdBadge"></span></div>
-    <div class="tweak-group">
-      <span class="tweak-label">Option</span>
-      <div class="seg" id="optionSeg"></div>
-    </div>
-    <div class="tweak-group">
-      <span class="tweak-label">Focus Lens</span>
-      <div class="seg" id="lensSeg">
-        <button type="button" data-lens="overview" class="active">Overview</button>
-        <button type="button" data-lens="risks">Trade-offs</button>
-      </div>
-    </div>
-    <div class="tweak-group">
-      <span class="tweak-label">Palette</span>
-      <div class="swatches" id="paletteSwatches">
-        <button type="button" class="swatch" data-pal="paper" title="Warm Paper" style="background:linear-gradient(135deg,#f6f3ec 55%,#d96b43 55%);"></button>
-        <button type="button" class="swatch" data-pal="swiss" title="Swiss Blue" style="background:linear-gradient(135deg,#ffffff 55%,#1d4ed8 55%);"></button>
-        <button type="button" class="swatch" data-pal="forest" title="Forest Sage" style="background:linear-gradient(135deg,#eef2ea 55%,#176b59 55%);"></button>
-        <button type="button" class="swatch" data-pal="obsidian" title="Obsidian" style="background:linear-gradient(135deg,#141312 55%,#e8835c 55%);"></button>
-      </div>
-    </div>
-    <div class="tweak-group">
-      <span class="tweak-label">Density</span>
-      <div class="seg" id="densitySeg">
-        <button type="button" data-den="compact">Compact</button>
-        <button type="button" data-den="comfortable" class="active">Normal</button>
-        <button type="button" data-den="airy">Airy</button>
-      </div>
-    </div>
-    <div class="tweak-group">
-      <span class="tweak-label">Recommendation</span>
-      <div class="muted" id="recNote"></div>
-    </div>
-  </aside>
+    <button class="cta" id="copyBriefBtn" type="button">Confirm Direction</button>
+  </header>
+  <section class="hero-visual">
+    <div class="hero-svg-wrap" id="heroSvg"></div>
+  </section>
+  <section id="stage"></section>
+  <div class="toast" id="toast"></div>
+  <div class="copy-fallback" id="copyFallback">
+    <textarea id="copyFallbackArea" readonly></textarea>
+  </div>
 </div>
 
 <script>
 (function() {{
   const SPEC = {data_js};
   const options = Array.isArray(SPEC.options) && SPEC.options.length ? SPEC.options : [{{
-    id: 'A', label: 'Option A', summary: 'No options provided.', pros: [], cons: [], next_steps: [], metrics: []
+    id: 'A', label: 'Option A', summary: 'Primary direction.', pros: [], cons: [], risk: 'low'
   }}];
   let selectedIdx = Math.max(0, options.findIndex(o => o.id === SPEC.recommended_id));
   if (selectedIdx < 0) selectedIdx = 0;
-  let lens = 'overview';
 
-  const studio = document.getElementById('studio');
+  const heroSvg = document.getElementById('heroSvg');
   const stage = document.getElementById('stage');
-  const optionSeg = document.getElementById('optionSeg');
-  const activeIdBadge = document.getElementById('activeIdBadge');
-  const recNote = document.getElementById('recNote');
+  const confirmBtn = document.getElementById('copyBriefBtn');
   const toast = document.getElementById('toast');
   const copyFallback = document.getElementById('copyFallback');
   const copyFallbackArea = document.getElementById('copyFallbackArea');
-
   {COPY_HELPER_JS}
 
   function esc(s) {{
-    return String(s == null ? '' : s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }}
-
-  function buildOptionSeg() {{
-    optionSeg.innerHTML = '';
-    options.forEach((opt, idx) => {{
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = opt.short_label || opt.id || ('#' + (idx + 1));
-      if (idx === selectedIdx) b.classList.add('active');
-      b.addEventListener('click', () => {{
-        selectedIdx = idx;
-        render();
-      }});
-      optionSeg.appendChild(b);
-    }});
+  function clip(v, n) {{
+    const s = String(v || '').trim();
+    return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
   }}
-
-  function render() {{
-    const opt = options[selectedIdx];
-    Array.from(optionSeg.children).forEach((btn, i) => btn.classList.toggle('active', i === selectedIdx));
-    activeIdBadge.textContent = opt.id || ('OPT-' + (selectedIdx + 1));
-    recNote.textContent = SPEC.recommendation_reason || ('Recommended: ' + (SPEC.recommended_id || options[0].id));
-
-    const isRec = SPEC.recommended_id && opt.id === SPEC.recommended_id;
-    const badgeHtml = isRec ? '<span class="badge badge-ok">Recommended</span>' : '<span class="badge">Candidate</span>';
-    const riskClass = (opt.risk || 'low').toLowerCase() === 'high' ? 'badge-bad' : (opt.risk || 'low').toLowerCase() === 'medium' ? 'badge-warn' : 'badge-ok';
-
-    const kpis = (opt.metrics || []).map(m =>
-      '<div class="kpi"><div class="kpi-label">' + esc(m.label) + '</div><div class="kpi-val">' + esc(m.value) + '</div></div>'
-    ).join('');
-
-    let bodyHtml = '';
-    if (lens === 'overview') {{
-      const deliverables = (opt.deliverables || opt.next_steps || []).map(x => '<li>' + esc(x) + '</li>').join('');
-      const pros = (opt.pros || []).map(x => '<li>' + esc(x) + '</li>').join('');
-      bodyHtml = '<div class="grid-2">'
-        + '<div class="panel"><h2>Core Strengths</h2><ul>' + (pros || '<li>—</li>') + '</ul></div>'
-        + '<div class="panel"><h2>Execution Steps</h2><ul>' + (deliverables || '<li>—</li>') + '</ul></div>'
-        + '</div>';
-    }} else {{
-      const cons = (opt.cons || []).map(x => '<li>' + esc(x) + '</li>').join('');
-      const guardrails = (opt.guardrails || []).map(x => '<li>' + esc(x) + '</li>').join('');
-      bodyHtml = '<div class="grid-2">'
-        + '<div class="panel"><h2>Trade-offs & Risks</h2><ul>' + (cons || '<li>—</li>') + '</ul></div>'
-        + '<div class="panel"><h2>Required Guardrails</h2><ul>' + (guardrails || '<li>Run /verify-gate before push.</li>') + '</ul></div>'
-        + '</div>';
+  function riskMeta(r) {{
+    const k = String(r || 'low').toLowerCase();
+    if (k === 'high') return {{ key: 'high', label: 'High Risk', score: 28, color: 'var(--bad)' }};
+    if (k === 'medium') return {{ key: 'medium', label: 'Needs Care', score: 62, color: 'var(--warn)' }};
+    return {{ key: 'low', label: 'Safe Path', score: 92, color: 'var(--ok)' }};
+  }}
+  function ringSvg(risk) {{
+    const m = riskMeta(risk);
+    const circ = 2 * Math.PI * 20;
+    const dash = ((m.score / 100) * circ).toFixed(1);
+    return '<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">'
+      + '<circle cx="26" cy="26" r="20" fill="none" stroke="var(--line)" stroke-width="5"/>'
+      + '<circle cx="26" cy="26" r="20" fill="none" stroke="' + m.color + '" stroke-width="5" stroke-linecap="round"'
+      + ' stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '" transform="rotate(-90 26 26)"/>'
+      + '<text x="26" y="30" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">' + m.score + '</text></svg>';
+  }}
+  function clipUnits(v, maxUnits) {{
+    const s = String(v || '').trim();
+    let u = 0, out = '';
+    for (const ch of s) {{
+      const w = ch.charCodeAt(0) > 255 ? 2 : 1;
+      if (u + w > maxUnits) return out.trimEnd() + '…';
+      u += w;
+      out += ch;
     }}
-
-    stage.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">'
-      + '<div><div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;">' + badgeHtml
-      + '<span class="badge ' + riskClass + '">Risk: ' + esc(opt.risk || 'low') + '</span></div>'
-      + '<h2 style="margin:0;font-size:17px;">' + esc(opt.label || opt.id) + '</h2></div></div>'
-      + '<p style="margin:0;color:var(--art-ink);font-size:13.5px;">' + esc(opt.summary || '') + '</p>'
-      + (kpis ? '<div class="kpi-row">' + kpis + '</div>' : '')
-      + bodyHtml;
+    return out;
   }}
-
-  document.getElementById('toggleTweaksBtn').addEventListener('click', function() {{
-    const hidden = studio.classList.toggle('tweaks-hidden');
-    this.textContent = hidden ? 'Show Tweaks' : 'Hide Tweaks';
-  }});
-
-  document.querySelectorAll('#lensSeg button').forEach(btn => {{
-    btn.addEventListener('click', () => {{
-      lens = btn.getAttribute('data-lens');
-      document.querySelectorAll('#lensSeg button').forEach(b => b.classList.toggle('active', b === btn));
-      render();
-    }});
-  }});
-
-  function setPalette(pal) {{
-    studio.setAttribute('data-palette', pal);
-    document.querySelectorAll('#paletteSwatches .swatch').forEach(s => s.classList.toggle('active', s.getAttribute('data-pal') === pal));
+  function heroFlowSvg(opt) {{
+    const m = riskMeta(opt.risk);
+    const title = clipUnits(opt.label || opt.id, 22);
+    const pro = clipUnits((opt.pros && opt.pros[0]) || 'Moves forward cleanly', 24);
+    const con = clipUnits((opt.cons && opt.cons[0]) || 'Low blast radius', 24);
+    return '<svg viewBox="0 0 760 190" role="img" aria-label="Visual decision flow">'
+      + '<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+      + '<path d="M 0 1 L 10 5 L 0 9 z" fill="' + m.color + '"/></marker></defs>'
+      + '<rect x="14" y="42" width="176" height="106" rx="20" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>'
+      + '<circle cx="48" cy="78" r="14" fill="var(--ok-bg)"/><text x="48" y="83" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ok)">1</text>'
+      + '<text x="72" y="83" font-size="14" font-weight="800" fill="var(--ink)">Today</text>'
+      + '<text x="32" y="114" font-size="12.5" fill="var(--muted)">Choose visually</text>'
+      + '<text x="32" y="132" font-size="12.5" fill="var(--muted)">without clutter</text>'
+      + '<path d="M 196 95 L 248 95" fill="none" stroke="' + m.color + '" stroke-width="3" marker-end="url(#arr)"/>'
+      + '<rect x="256" y="24" width="256" height="142" rx="22" fill="var(--surface)" stroke="' + m.color + '" stroke-width="2.5"/>'
+      + '<rect x="276" y="42" width="94" height="24" rx="12" fill="' + (m.key === 'high' ? 'var(--bad-bg)' : m.key === 'medium' ? 'var(--warn-bg)' : 'var(--ok-bg)') + '"/>'
+      + '<text x="323" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + m.color + '">' + esc(m.label) + '</text>'
+      + '<text x="276" y="94" font-size="14.5" font-weight="800" fill="var(--ink)">' + esc(title) + '</text>'
+      + '<text x="276" y="122" font-size="12" fill="var(--ok)">+ ' + esc(pro) + '</text>'
+      + '<text x="276" y="144" font-size="12" fill="var(--warn)">− ' + esc(con) + '</text>'
+      + '<path d="M 518 95 L 570 95" fill="none" stroke="' + m.color + '" stroke-width="3" marker-end="url(#arr)"/>'
+      + '<rect x="578" y="42" width="168" height="106" rx="20" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>'
+      + '<circle cx="612" cy="78" r="14" fill="' + (m.key === 'high' ? 'var(--bad-bg)' : 'var(--ok-bg)') + '"/>'
+      + '<text x="612" y="83" text-anchor="middle" font-size="14" font-weight="800" fill="' + (m.key === 'high' ? 'var(--bad)' : 'var(--ok)') + '">' + (m.key === 'high' ? '!' : '✓') + '</text>'
+      + '<text x="636" y="83" font-size="14" font-weight="800" fill="var(--ink)">Outcome</text>'
+      + '<text x="596" y="114" font-size="12.5" fill="var(--muted)">' + (m.key === 'high' ? 'Higher blast radius' : m.key === 'medium' ? 'Staged rollout' : 'Clean safe release') + '</text>'
+      + '<text x="596" y="132" font-size="12.5" fill="var(--muted)">' + (m.key === 'high' ? 'Full sign-off needed' : 'Fast rollback') + '</text></svg>';
   }}
-  document.querySelectorAll('#paletteSwatches .swatch').forEach(s => {{
-    s.addEventListener('click', () => setPalette(s.getAttribute('data-pal')));
-  }});
-  setPalette(studio.getAttribute('data-palette') || 'paper');
-
-  document.querySelectorAll('#densitySeg button').forEach(btn => {{
-    btn.addEventListener('click', () => {{
-      studio.setAttribute('data-density', btn.getAttribute('data-den'));
-      document.querySelectorAll('#densitySeg button').forEach(b => b.classList.toggle('active', b === btn));
+  function render() {{
+    const current = options[selectedIdx] || options[0];
+    heroSvg.innerHTML = heroFlowSvg(current);
+    confirmBtn.textContent = 'Choose: ' + clip(current.label || current.id, 22);
+    stage.innerHTML = '<div class="cards">' + options.map((o, i) => {{
+      const m = riskMeta(o.risk);
+      const isRec = SPEC.recommended_id && o.id === SPEC.recommended_id;
+      const pros = (o.pros || []).slice(0, 2).map(x => '<span class="chip pro">+ ' + esc(clip(x, 36)) + '</span>').join('');
+      const cons = (o.cons || []).slice(0, 1).map(x => '<span class="chip con">− ' + esc(clip(x, 36)) + '</span>').join('');
+      return '<article class="opt-card risk-' + m.key + (i === selectedIdx ? ' active' : '') + '" data-idx="' + i + '">'
+        + '<div class="card-top"><div style="display:flex;gap:6px;flex-wrap:wrap;">'
+        + (isRec ? '<span class="pill rec">Recommended</span>' : '')
+        + '<span class="pill ' + m.key + '">' + esc(m.label) + '</span></div>' + ringSvg(o.risk) + '</div>'
+        + '<div class="opt-label">' + esc(o.label || o.id) + '</div>'
+        + '<div class="opt-summary">' + esc(clip(o.summary || '', 110)) + '</div>'
+        + '<div class="chips">' + pros + cons + '</div></article>';
+    }}).join('') + '</div>';
+    stage.querySelectorAll('.opt-card').forEach(el => {{
+      el.addEventListener('click', () => {{ selectedIdx = Number(el.getAttribute('data-idx')) || 0; render(); }});
     }});
-  }});
-
-  document.getElementById('copyBriefBtn').addEventListener('click', () => {{
+  }}
+  confirmBtn.addEventListener('click', () => {{
     const opt = options[selectedIdx];
-    const lines = [
-      'Decision: ' + (opt.label || opt.id) + ' (' + (opt.id || '') + ')',
-      'Summary: ' + (opt.summary || ''),
-      'Risk: ' + (opt.risk || 'low'),
-      'Strengths: ' + (opt.pros || []).join(' | '),
-      'Trade-offs: ' + (opt.cons || []).join(' | ')
-    ];
-    copyTextSafely(lines.join('\\n'), toast, copyFallback, copyFallbackArea);
+    copyTextSafely('Approved direction: ' + (opt.label || opt.id), toast, copyFallback, copyFallbackArea);
   }});
-
-  buildOptionSeg();
   render();
 }})();
 </script>
@@ -431,9 +295,8 @@ def render_options_html(spec: dict[str, Any]) -> str:
 
 
 def render_diff_html(spec: dict[str, Any]) -> str:
-    title = html.escape(str(spec.get("title", "Diff Handoff & Verification Review")))
-    subtitle = html.escape(str(spec.get("subtitle", "Review blast radius and real runtime evidence before shipping.")))
-    default_palette = str(spec.get("default_palette", "paper"))
+    title = html.escape(str(spec.get("title", "Impact Overview")))
+    subtitle = html.escape(str(spec.get("subtitle", "Visual summary of what changed and what needs eyes.")))
     data_js = safe_json_for_script(spec)
 
     return f"""<!DOCTYPE html>
@@ -446,145 +309,91 @@ def render_diff_html(spec: dict[str, Any]) -> str:
 <style>{SHARED_CSS}</style>
 </head>
 <body>
-<div class="studio" id="studio" data-palette="{html.escape(default_palette)}" data-density="comfortable">
-  <main class="canvas-card">
-    <div class="top-bar">
-      <div class="title-block">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </div>
-      <div class="bar-actions">
-        <button class="btn" id="toggleTweaksBtn" type="button">Hide Tweaks</button>
-        <button class="btn btn-primary" id="copySummaryBtn" type="button">Copy Handoff</button>
-      </div>
+<div class="shell">
+  <header class="hero-head">
+    <div>
+      <h1 class="hero-title">{title}</h1>
+      <p class="hero-sub">{subtitle}</p>
     </div>
-    <div class="stage" id="stage"></div>
-    <div class="toast" id="toast"></div>
-    <div class="copy-fallback" id="copyFallback">
-      <span class="muted">Manual copy fallback (auto-selected):</span>
-      <textarea id="copyFallbackArea" readonly></textarea>
-    </div>
-  </main>
-
-  <aside class="tweak-pane" aria-label="Tweaks Sidebar">
-    <div class="tweak-head"><span>Diff Tweaks</span><span class="mono" id="verdictBadge"></span></div>
-    <div class="tweak-group">
-      <span class="tweak-label">Risk Filter</span>
-      <div class="seg" id="riskSeg">
-        <button type="button" data-risk="all" class="active">All</button>
-        <button type="button" data-risk="high">High</button>
-        <button type="button" data-risk="medium">Med</button>
-        <button type="button" data-risk="low">Low</button>
-      </div>
-    </div>
-    <div class="tweak-group">
-      <span class="tweak-label">Palette</span>
-      <div class="swatches" id="paletteSwatches">
-        <button type="button" class="swatch" data-pal="paper" style="background:linear-gradient(135deg,#f6f3ec 55%,#d96b43 55%);"></button>
-        <button type="button" class="swatch" data-pal="swiss" style="background:linear-gradient(135deg,#ffffff 55%,#1d4ed8 55%);"></button>
-        <button type="button" class="swatch" data-pal="forest" style="background:linear-gradient(135deg,#eef2ea 55%,#176b59 55%);"></button>
-        <button type="button" class="swatch" data-pal="obsidian" style="background:linear-gradient(135deg,#141312 55%,#e8835c 55%);"></button>
-      </div>
-    </div>
-    <div class="tweak-group">
-      <span class="tweak-label">Density</span>
-      <div class="seg" id="densitySeg">
-        <button type="button" data-den="compact">Compact</button>
-        <button type="button" data-den="comfortable" class="active">Normal</button>
-        <button type="button" data-den="airy">Airy</button>
-      </div>
-    </div>
-  </aside>
+    <button class="cta" id="copySummaryBtn" type="button">Approve &amp; Continue</button>
+  </header>
+  <section class="hero-visual">
+    <div class="hero-svg-wrap" id="heroSvg"></div>
+  </section>
+  <section id="stage"></section>
+  <div class="toast" id="toast"></div>
+  <div class="copy-fallback" id="copyFallback">
+    <textarea id="copyFallbackArea" readonly></textarea>
+  </div>
 </div>
 
 <script>
 (function() {{
   const SPEC = {data_js};
-  let riskFilter = 'all';
-  const studio = document.getElementById('studio');
+  const heroSvg = document.getElementById('heroSvg');
   const stage = document.getElementById('stage');
-  const verdictBadge = document.getElementById('verdictBadge');
+  const confirmBtn = document.getElementById('copySummaryBtn');
   const toast = document.getElementById('toast');
   const copyFallback = document.getElementById('copyFallback');
   const copyFallbackArea = document.getElementById('copyFallbackArea');
-
   {COPY_HELPER_JS}
 
   function esc(s) {{
-    return String(s == null ? '' : s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }}
+  function clip(v, n) {{
+    const s = String(v || '').trim();
+    return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+  }}
+  function riskMeta(r) {{
+    const k = String(r || 'low').toLowerCase();
+    if (k === 'high') return {{ key: 'high', label: 'Protected' }};
+    if (k === 'medium') return {{ key: 'medium', label: 'Needs Review' }};
+    return {{ key: 'low', label: 'Safe' }};
+  }}
+  function friendlyArea(path) {{
+    const parts = String(path || 'Update').split('/').filter(Boolean);
+    const name = (parts[parts.length - 1] || 'Change').replace(/\.[^.]+$/, '');
+    const group = parts.length > 1 ? parts[parts.length - 2] : '';
+    return group ? (group + ' / ' + name) : name;
   }}
 
-  function render() {{
-    const files = Array.isArray(SPEC.files) ? SPEC.files : [];
-    const checks = Array.isArray(SPEC.checks) ? SPEC.checks : [];
-    const filtered = riskFilter === 'all' ? files : files.filter(f => (f.risk || 'low').toLowerCase() === riskFilter);
-    const verdict = SPEC.ship_verdict || 'REVIEW_REQUIRED';
-    verdictBadge.textContent = verdict;
-    const vClass = verdict === 'SHIP_READY' ? 'badge-ok' : verdict === 'BLOCKED' ? 'badge-bad' : 'badge-warn';
+  const files = Array.isArray(SPEC.files) ? SPEC.files : [];
+  const low = files.filter(f => (f.risk || 'low').toLowerCase() === 'low').length;
+  const med = files.filter(f => (f.risk || '').toLowerCase() === 'medium').length;
+  const high = files.filter(f => (f.risk || '').toLowerCase() === 'high').length;
+  const total = Math.max(1, low + med + high);
+  const wLow = Math.round((low / total) * 620);
+  const wMed = Math.round((med / total) * 620);
+  const wHigh = Math.max(0, 620 - wLow - wMed);
+  const statusText = high > 0 ? 'Protected area needs sign-off' : med > 0 ? 'Quick visual check recommended' : 'All areas clear to ship';
+  const statusColor = high > 0 ? 'var(--bad)' : med > 0 ? 'var(--warn)' : 'var(--ok)';
 
-    const fileRows = filtered.map(f => {{
-      const r = (f.risk || 'low').toLowerCase();
-      const rc = r === 'high' ? 'badge-bad' : r === 'medium' ? 'badge-warn' : 'badge-ok';
-      return '<div class="file-row"><div><div class="mono">' + esc(f.path) + '</div><div class="muted">' + esc(f.summary || '') + '</div></div>'
-        + '<div style="display:flex;gap:6px;align-items:center;"><span class="mono muted">' + esc(f.stats || '') + '</span><span class="badge ' + rc + '">' + esc(r) + '</span></div></div>';
-    }}).join('') || '<div class="muted">No files match the current risk filter.</div>';
+  heroSvg.innerHTML = '<svg viewBox="0 0 760 150" role="img" aria-label="Change impact visual">'
+    + '<text x="70" y="42" font-size="18" font-weight="800" fill="' + statusColor + '">' + statusText + '</text>'
+    + '<rect x="70" y="64" width="620" height="32" rx="16" fill="var(--line)"/>'
+    + (wLow > 0 ? '<rect x="70" y="64" width="' + wLow + '" height="32" rx="16" fill="var(--ok)"/>' : '')
+    + (wMed > 0 ? '<rect x="' + (70 + wLow) + '" y="64" width="' + wMed + '" height="32" rx="10" fill="var(--warn)"/>' : '')
+    + (wHigh > 0 ? '<rect x="' + (70 + wLow + wMed) + '" y="64" width="' + wHigh + '" height="32" rx="16" fill="var(--bad)"/>' : '')
+    + '<circle cx="80" cy="122" r="6" fill="var(--ok)"/><text x="94" y="126" font-size="13" font-weight="700" fill="var(--ink)">Safe (' + low + ')</text>'
+    + '<circle cx="230" cy="122" r="6" fill="var(--warn)"/><text x="244" y="126" font-size="13" font-weight="700" fill="var(--ink)">Needs Review (' + med + ')</text>'
+    + '<circle cx="430" cy="122" r="6" fill="var(--bad)"/><text x="444" y="126" font-size="13" font-weight="700" fill="var(--ink)">Protected (' + high + ')</text></svg>';
 
-    const checkRows = checks.map(c => {{
-      const ok = (c.status || '').toUpperCase() === 'PASS';
-      return '<div class="file-row"><span class="mono">' + esc(c.command || c.name) + '</span>'
-        + '<span class="badge ' + (ok ? 'badge-ok' : 'badge-bad') + '">' + esc(c.status || 'UNKNOWN') + '</span></div>';
-    }}).join('') || '<div class="muted">No verification checks attached.</div>';
+  confirmBtn.textContent = high > 0 ? 'Request Sign-off' : 'Approve & Continue';
+  stage.innerHTML = '<div class="tile-grid">'
+    + '<div class="tile"><div class="tile-num" style="color:var(--ok)">' + low + '</div><div class="tile-label">Safe Changes</div></div>'
+    + '<div class="tile"><div class="tile-num" style="color:var(--warn)">' + med + '</div><div class="tile-label">Needs Visual Check</div></div>'
+    + '<div class="tile"><div class="tile-num" style="color:var(--bad)">' + high + '</div><div class="tile-label">Protected Areas</div></div></div>'
+    + '<div class="area-grid">' + files.map(f => {{
+      const m = riskMeta(f.risk);
+      return '<div class="area-card"><span class="pill ' + m.key + '" style="width:fit-content;">' + esc(m.label) + '</span>'
+        + '<div class="area-title">' + esc(friendlyArea(f.path)) + '</div>'
+        + '<div class="opt-summary">' + esc(clip(f.summary || 'Updated area', 84)) + '</div></div>';
+    }}).join('') + '</div>';
 
-    stage.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">'
-      + '<span class="badge ' + vClass + '">' + esc(verdict) + '</span>'
-      + '<span class="mono muted">Channel: ' + esc(SPEC.channel || '#general') + ' · Branch: ' + esc(SPEC.branch || 'main') + '</span></div>'
-      + '<div class="kpi-row">'
-      + '<div class="kpi"><div class="kpi-label">Changed Files</div><div class="kpi-val">' + files.length + '</div></div>'
-      + '<div class="kpi"><div class="kpi-label">Checks Passed</div><div class="kpi-val">' + checks.filter(c => (c.status||'').toUpperCase()==='PASS').length + '/' + checks.length + '</div></div>'
-      + '<div class="kpi"><div class="kpi-label">Human Ask</div><div class="kpi-val" style="font-size:13px;margin-top:6px;">' + esc(SPEC.human_ask || 'Approve or Ship') + '</div></div>'
-      + '</div>'
-      + '<div class="panel"><h2>Impact Map (' + filtered.length + ')</h2>' + fileRows + '</div>'
-      + '<div class="panel"><h2>Verification Evidence</h2>' + checkRows + '</div>';
-  }}
-
-  document.getElementById('toggleTweaksBtn').addEventListener('click', function() {{
-    const hidden = studio.classList.toggle('tweaks-hidden');
-    this.textContent = hidden ? 'Show Tweaks' : 'Hide Tweaks';
+  confirmBtn.addEventListener('click', () => {{
+    copyTextSafely('Reviewed: ' + (SPEC.title || 'Impact Overview'), toast, copyFallback, copyFallbackArea);
   }});
-
-  document.querySelectorAll('#riskSeg button').forEach(btn => {{
-    btn.addEventListener('click', () => {{
-      riskFilter = btn.getAttribute('data-risk');
-      document.querySelectorAll('#riskSeg button').forEach(b => b.classList.toggle('active', b === btn));
-      render();
-    }});
-  }});
-
-  function setPalette(pal) {{
-    studio.setAttribute('data-palette', pal);
-    document.querySelectorAll('#paletteSwatches .swatch').forEach(s => s.classList.toggle('active', s.getAttribute('data-pal') === pal));
-  }}
-  document.querySelectorAll('#paletteSwatches .swatch').forEach(s => {{
-    s.addEventListener('click', () => setPalette(s.getAttribute('data-pal')));
-  }});
-  setPalette(studio.getAttribute('data-palette') || 'paper');
-
-  document.querySelectorAll('#densitySeg button').forEach(btn => {{
-    btn.addEventListener('click', () => {{
-      studio.setAttribute('data-density', btn.getAttribute('data-den'));
-      document.querySelectorAll('#densitySeg button').forEach(b => b.classList.toggle('active', b === btn));
-    }});
-  }});
-
-  document.getElementById('copySummaryBtn').addEventListener('click', () => {{
-    const files = (SPEC.files || []).map(f => '- [' + (f.risk||'low') + '] ' + f.path + ': ' + (f.summary||'')).join('\\n');
-    const txt = (SPEC.title || 'Diff Handoff') + '\\nVerdict: ' + (SPEC.ship_verdict || '') + '\\nAsk: ' + (SPEC.human_ask || '') + '\\n' + files;
-    copyTextSafely(txt, toast, copyFallback, copyFallbackArea);
-  }});
-
-  render();
 }})();
 </script>
 </body>

@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>acme-checkout · Slack</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1440px;
+    height: 900px;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Lato", sans-serif;
+    background: #350d36;
+    color: #1d1c1d;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { display: grid; grid-template-rows: 42px 1fr; width: 1440px; height: 900px; position: relative; }
+
+  /* Authentic macOS Slack Topbar */
+  .topbar {
+    background: linear-gradient(180deg, #3b103d 0%, #350d36 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 16px; position: relative;
+    border-bottom: 1px solid rgba(255,255,255,0.09);
+  }
+  .mac-dots {
+    position: absolute; left: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .mac-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-r { background: #ff5f56; }
+  .dot-y { background: #ffbd2e; }
+  .dot-g { background: #27c93f; }
+
+  .search-bar {
+    width: 560px; height: 27px; background: rgba(255,255,255,0.16); border-radius: 7px;
+    color: rgba(255,255,255,0.86); font-size: 12.5px; display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; border: 1px solid rgba(255,255,255,0.08);
+  }
+  .topbar-right {
+    position: absolute; right: 16px; color: rgba(255,255,255,0.9); font-size: 12.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .user-dot { width: 8px; height: 8px; border-radius: 50%; background: #2bac76; box-shadow: 0 0 0 2px rgba(43,172,118,0.28); }
+
+  /* Main Slack Grid */
+  .main {
+    display: grid;
+    grid-template-columns: 64px 238px 1fr 0px;
+    height: 858px;
+    overflow: hidden;
+    transition: grid-template-columns 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .main.thread-open { grid-template-columns: 64px 238px 1fr 494px; }
+
+  .rail {
+    background: #350d36; display: flex; flex-direction: column; align-items: center;
+    padding: 12px 0; gap: 15px; border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .ws-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #f7efe5 0%, #e5d4c0 100%);
+    color: #350d36; font-weight: 900; font-size: 14px; letter-spacing: -0.02em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  .rail-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: rgba(255,255,255,0.72); font-size: 10px; font-weight: 600;
+  }
+  .rail-dot {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .rail-item.active { color: #fff; }
+  .rail-item.active .rail-dot { background: rgba(255,255,255,0.2); }
+
+  .sidebar {
+    background: #3f0e40; color: rgba(255,255,255,0.82); display: flex; flex-direction: column;
+    padding: 12px 0; border-right: 1px solid rgba(255,255,255,0.08); user-select: none;
+  }
+  .sb-header {
+    padding: 0 16px 12px; font-size: 16px; font-weight: 800; color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sb-section {
+    padding: 16px 16px 6px; font-size: 11.5px; font-weight: 600;
+    color: rgba(255,255,255,0.56); letter-spacing: 0.01em;
+  }
+  .sb-item {
+    margin: 2px 10px; padding: 6px 10px; border-radius: 7px; font-size: 13.5px;
+    display: flex; align-items: center; gap: 7px; cursor: pointer;
+    color: rgba(255,255,255,0.78); transition: background 0.15s ease;
+  }
+  .sb-item.unread { color: #fff; font-weight: 700; }
+  .sb-item:hover { background: rgba(255,255,255,0.09); }
+  .sb-item.active { background: #1164a3; color: #fff; font-weight: 700; }
+  .sb-badge {
+    margin-left: auto; font-size: 10px; font-weight: 800; padding: 2px 7px;
+    border-radius: 999px; background: rgba(43,172,118,0.22); color: #7ef4c2;
+    border: 1px solid rgba(126,244,194,0.3);
+  }
+  .sb-alert {
+    margin-left: auto; font-size: 10px; font-weight: 800; padding: 1px 7px;
+    border-radius: 999px; background: #e01e5a; color: #fff;
+  }
+  .sb-status { margin-left: auto; font-size: 11px; color: rgba(255,255,255,0.48); }
+  .sb-status.connected { color: #57e389; font-weight: 700; }
+
+  /* Center & Thread Panes */
+  .pane { background: #fff; display: flex; flex-direction: column; height: 858px; min-width: 0; border-right: 1px solid #e6e6e6; }
+  .thread-pane { background: #fcfcfc; display: flex; flex-direction: column; height: 858px; min-width: 0; overflow: hidden; }
+  .pane-header {
+    height: 52px; padding: 0 20px; border-bottom: 1px solid #eaeaea;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; background: #fff;
+  }
+  .chan-title { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #1d1c1d; }
+  .chan-topic { font-size: 12px; color: #616061; }
+  .pill-tag {
+    font-size: 11px; font-weight: 700; background: #ecfdf5; color: #047857;
+    border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px;
+  }
+
+  .feed, .thread-feed {
+    flex: 1; overflow-y: auto; padding: 16px 22px; display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .unread-divider {
+    display: flex; align-items: center; gap: 10px; margin: 2px 0;
+    color: #e01e5a; font-size: 11.5px; font-weight: 800; max-width: 720px;
+  }
+  .unread-divider::before, .unread-divider::after {
+    content: ""; flex: 1; height: 1px; background: rgba(224,30,90,0.42);
+  }
+
+  @keyframes msgEnter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg { display: flex; gap: 11px; align-items: flex-start; max-width: 720px; }
+  .msg.animate-in { animation: msgEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .thread-feed .msg { max-width: 100%; }
+
+  .avatar {
+    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 12.5px; color: #fff; flex-shrink: 0; position: relative;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .av-cm { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .av-mc { background: linear-gradient(135deg, #0d9488, #0f766e); }
+  .av-sa { background: linear-gradient(135deg, #d97706, #b45309); }
+  .av-tag { background: linear-gradient(135deg, #e07a5f, #c85a3a); }
+  .av-dd { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .msg-name { font-size: 13.5px; font-weight: 800; color: #1d1c1d; }
+  .app-badge {
+    font-size: 9.5px; font-weight: 800; background: #edeef0; color: #4b5563;
+    padding: 1px 5px; border-radius: 4px; letter-spacing: 0.03em;
+  }
+  .msg-time { font-size: 11px; color: #6b7280; }
+  .msg-text { font-size: 13.5px; line-height: 1.55; color: #1d1c1d; }
+  .mention { background: #e8f5fa; color: #1264a3; padding: 0 5px; border-radius: 4px; font-weight: 700; }
+
+  .reactions { display: flex; gap: 6px; margin-top: 5px; }
+  .react-pill {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px; background: #f3f4f6; border: 1px solid #e5e7eb; color: #374151;
+  }
+
+  /* Typing Indicator */
+  @keyframes dotPulse {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+  .typing-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6b7280;
+    padding: 2px 0 0 47px; animation: msgEnter 0.15s ease both;
+  }
+  .typing-dots { display: inline-flex; gap: 3px; }
+  .typing-dots span {
+    width: 5px; height: 5px; border-radius: 50%; background: #d97757;
+    animation: dotPulse 0.9s infinite ease-in-out both;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+  /* Crisp Bounded Cards (centered cleanly under hard 1.5x-1.7x camera zoom) */
+  .card {
+    margin-top: 7px; border: 1px solid #e5e7eb; border-radius: 11px; background: #fff;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+  }
+  .card-alert { border-left: 4px solid #e01e5a; background: #fff7f9; border-color: #fecdd3; border-left-color: #e01e5a; }
+  .card-safe { border-left: 4px solid #15803d; background: #f3fbf6; border-color: #bbf7d0; border-left-color: #15803d; }
+  .card-warn { border-left: 4px solid #d97706; background: #fffbeb; border-color: #fde68a; border-left-color: #d97706; }
+  .card-oauth { border: 1px solid #bfdbfe; background: #f5f9ff; }
+
+  @keyframes alertPulse {
+    0% { box-shadow: 0 0 0 0 rgba(224,30,90,0.38); }
+    70% { box-shadow: 0 0 0 10px rgba(224,30,90,0); }
+    100% { box-shadow: 0 0 0 0 rgba(224,30,90,0); }
+  }
+  .pulse-alert { animation: alertPulse 0.9s ease-out 1; }
+
+  .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title { font-size: 13px; font-weight: 800; color: #111827; display: flex; align-items: center; gap: 6px; }
+  .card-sub { font-size: 12px; color: #4b5563; line-height: 1.48; }
+
+  .todo-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; line-height: 1.45; color: #1f2937; }
+  .todo-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes checkPop {
+    0% { transform: scale(0.5); opacity: 0.4; }
+    65% { transform: scale(1.22); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .spinner-ring {
+    width: 14px; height: 14px; border: 2px solid #dbeafe; border-top-color: #2563eb;
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  .check-badge {
+    width: 16px; height: 16px; border-radius: 50%; background: #15803d; color: #fff;
+    font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+    animation: checkPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .pend-dot {
+    width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #cbd5e1;
+  }
+
+  .btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .btn {
+    border: 1px solid #d1d5db; background: #fff; color: #1f2937; border-radius: 7px;
+    padding: 6px 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
+  .btn-primary { background: #007a5a; color: #fff; border-color: #007a5a; }
+  .btn-primary:hover { background: #00664b; }
+  .btn-google {
+    background: #fff; color: #1f2937; border: 1px solid #dadce0; padding: 7px 14px;
+    box-shadow: 0 1px 2px rgba(60,64,67,0.12);
+  }
+  .btn-google:hover { background: #f8faff; border-color: #c2d7fa; }
+  .btn-dark { background: #181715; color: #fff; border-color: #181715; padding: 7px 14px; }
+  .btn-stop { background: #fff1f2; color: #be123c; border-color: #fecdd3; font-size: 11px; padding: 3px 9px; }
+
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+
+  /* Animated SVG Recovery Line */
+  @keyframes drawCurve {
+    from { stroke-dashoffset: 620; }
+    to { stroke-dashoffset: 0; }
+  }
+  .draw-line { stroke-dasharray: 620; stroke-dashoffset: 0; animation: drawCurve 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+  /* Authentic Slack Composer with Formatting Toolbar */
+  .composer-wrap { padding: 10px 22px 14px; border-top: 1px solid #ececec; background: #fff; flex-shrink: 0; }
+  .composer {
+    border: 1px solid #c9c9c9; border-radius: 10px; overflow: hidden; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .composer-top {
+    padding: 6px 10px; background: #f8f8f8; border-bottom: 1px solid #eeeeee;
+    display: flex; align-items: center; gap: 12px; font-size: 12px; color: #616061; font-weight: 700;
+  }
+  .composer-input-row { padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+  .composer-input { flex: 1; border: none; outline: none; font-size: 13.5px; color: #1d1c1d; background: transparent; }
+  .send-btn {
+    width: 32px; height: 28px; border: none; border-radius: 7px; background: #007a5a; color: #fff;
+    font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Authentic Google Material 3 OAuth Dialog (Developer-only recording fixture) */
+  .oauth-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 40;
+  }
+  .oauth-backdrop.open { display: flex; }
+  .oauth-dialog {
+    width: 432px; background: #fff; border-radius: 24px; padding: 28px 30px;
+    box-shadow: 0 28px 70px rgba(15,23,42,0.32); display: flex; flex-direction: column; gap: 16px;
+    animation: msgEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .google-brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #444746; }
+  .oauth-title { font-size: 21px; font-weight: 700; color: #1f1f1f; line-height: 1.32; }
+  .oauth-acct {
+    display: flex; align-items: center; gap: 10px; border: 1px solid #c4c7c5; border-radius: 999px;
+    padding: 6px 14px 6px 8px; width: fit-content; font-size: 13px; font-weight: 600; color: #1f1f1f;
+  }
+  .oauth-scope {
+    background: #f8fafd; border: 1px solid #e1e6f0; border-radius: 14px; padding: 13px 15px;
+    font-size: 12.5px; color: #3c4043; line-height: 1.55; display: flex; flex-direction: column; gap: 4px;
+  }
+  .oauth-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+  .btn-m3-cancel {
+    background: transparent; color: #0b57d0; border: none; border-radius: 999px;
+    padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-m3-allow {
+    background: #0b57d0; color: #fff; border: none; border-radius: 999px;
+    padding: 9px 24px; font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(11,87,208,0.28);
+  }
+  .btn-m3-allow:hover { background: #0842a0; }
+
+  /* Keynote-Grade Big-Visual Handoff View for PR #48217 */
+  .handoff-view {
+    position: fixed; inset: 0; background: #faf8f4; display: none; flex-direction: column; z-index: 50;
+    animation: msgEnter 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .handoff-view.open { display: flex; }
+  .browser-chrome {
+    height: 44px; background: #f0ede7; border-bottom: 1px solid rgba(24,23,21,0.08);
+    display: flex; align-items: center; gap: 14px; padding: 0 20px; flex-shrink: 0;
+  }
+  .url-pill {
+    flex: 1; max-width: 480px; height: 28px; background: #fff; border: 1px solid rgba(24,23,21,0.1);
+    border-radius: 999px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+    font-size: 12.5px; color: #5b574f; font-weight: 500;
+  }
+  .handoff-body {
+    flex: 1; padding: 30px 58px; display: flex; flex-direction: column; gap: 24px;
+    max-width: 1180px; width: 100%; margin: 0 auto;
+  }
+  .opt-card {
+    background: #fff; border: 2px solid rgba(24,23,21,0.1); border-radius: 22px; padding: 24px 26px;
+    display: flex; flex-direction: column; gap: 12px; cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+  .opt-card:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(24,23,21,0.08); }
+  .opt-card.recommended { border-color: #15803d; }
+  .opt-card.selected {
+    border-color: #15803d; background: #f0fdf4;
+    box-shadow: 0 0 0 4px rgba(21,128,61,0.16), 0 16px 36px rgba(21,128,61,0.14);
+  }
+  @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+  .amber-flow { animation: dashFlow 1.2s linear infinite; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="mac-dots">
+      <span class="mac-dot dot-r"></span>
+      <span class="mac-dot dot-y"></span>
+      <span class="mac-dot dot-g"></span>
+    </div>
+    <div class="search-bar">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Search acme-checkout</span>
+    </div>
+    <div class="topbar-right">
+      <span class="user-dot"></span>
+      <span>陈默 · Tech Lead</span>
+    </div>
+  </div>
+
+  <div class="main" id="main-grid">
+    <div class="rail">
+      <div class="ws-icon">AC</div>
+      <div class="rail-item active">
+        <div class="rail-dot">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        </div>
+        <div>Home</div>
+      </div>
+      <div class="rail-item">
+        <div class="rail-dot">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div>DMs</div>
+      </div>
+      <div class="rail-item">
+        <div class="rail-dot">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <div>Activity</div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="sb-header"><span>acme-checkout</span></div>
+      <div class="sb-section">Channels</div>
+      <div class="sb-item active unread" id="nav-launch">
+        <span># checkout-v2-launch</span>
+        <span class="sb-alert" id="badge-unread">18</span>
+      </div>
+      <div class="sb-item" id="nav-alerts">
+        <span># prod-alerts</span>
+        <span class="sb-alert" id="badge-alert" style="display:none;">1</span>
+      </div>
+      <div class="sb-item" id="nav-code">
+        <span># code-checkout-v2</span>
+        <span class="sb-badge">编码</span>
+      </div>
+
+      <div class="sb-section">Apps</div>
+      <div class="sb-item"><span>GitHub</span><span class="sb-status connected">● 陈默</span></div>
+      <div class="sb-item"><span>Gmail</span><span class="sb-status" id="mcp-gmail-status">未连接</span></div>
+      <div class="sb-item"><span>Datadog</span><span class="sb-status connected">● 在线</span></div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-header">
+        <div class="chan-title" id="pane-title"># checkout-v2-launch</div>
+        <div class="chan-topic" id="pane-meta">Q3 结账页上线协同 · 4 位成员</div>
+      </div>
+      <div class="feed" id="channel-feed"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <div class="composer-top">
+            <span>B</span><span style="font-style:italic;">I</span><span style="text-decoration:line-through;">S</span>
+            <span style="color:#d1d5db;">|</span>
+            <span style="font-family:ui-monospace,monospace;">&lt;/&gt;</span>
+            <span>🔗</span>
+          </div>
+          <div class="composer-input-row">
+            <input class="composer-input" id="channel-input" placeholder="给 #checkout-v2-launch 发消息" />
+            <button class="send-btn" id="btn-send">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="thread-pane">
+      <div class="pane-header">
+        <div class="chan-title" style="font-size:14.5px;">Thread · #prod-alerts</div>
+        <div style="font-size:12px;color:#15803d;font-weight:700;">● 实时处理中</div>
+      </div>
+      <div class="thread-feed" id="thread-feed"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Authentic Google Material 3 OAuth Consent Dialog -->
+<div class="oauth-backdrop" id="google-oauth-modal">
+  <div class="oauth-dialog">
+    <div class="google-brand">
+      <svg width="20" height="20" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+        <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+        <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9z"/>
+      </svg>
+      <span>Sign in with Google</span>
+    </div>
+    <div class="oauth-title">允许 Gmail 连接你的个人工作账号</div>
+    <div class="oauth-acct">
+      <span style="width:22px;height:22px;border-radius:50%;background:#1d4ed8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;">陈</span>
+      <span>chen.mo@acme.dev</span>
+    </div>
+    <div class="oauth-scope">
+      <div><strong>个人独立授权说明</strong></div>
+      <div>• 仅以 <strong>chen.mo@acme.dev</strong> 身份发送本次法务确认邮件</div>
+      <div>• 仅限陈默本人触发，队友无法借用你的邮箱权限</div>
+    </div>
+    <div class="oauth-actions">
+      <button class="btn-m3-cancel" id="btn-google-cancel">Cancel</button>
+      <button class="btn-m3-allow" id="btn-google-allow">Allow</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keynote-Grade Big-Visual Handoff Page strictly for PR #48217 -->
+<div class="handoff-view" id="handoff-view">
+  <div class="browser-chrome">
+    <div style="display:flex;gap:7px;">
+      <span class="mac-dot dot-r"></span>
+      <span class="mac-dot dot-y"></span>
+      <span class="mac-dot dot-g"></span>
+    </div>
+    <span style="font-size:13px;font-weight:700;color:#6b665e;margin-left:6px;">← →</span>
+    <div class="url-pill">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>bravely-ship.app/handoff/pr-48217</span>
+    </div>
+  </div>
+  <div class="handoff-body">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;">
+      <div>
+        <div style="font-size:30px;font-weight:800;color:#181715;letter-spacing:-0.025em;">PR #48217 · 如何放行 502 修复？</div>
+        <div style="font-size:15.5px;color:#6b665e;margin-top:5px;">给产品经理苏安与发布团队的双轨方案 — 先止血 502，同时守住生产基建边界。</div>
+      </div>
+      <div id="handoff-cta-badge" style="background:#181715;color:#fff;padding:12px 24px;border-radius:999px;font-size:14px;font-weight:700;transition:background 0.2s ease;">待拍板 · 请选择方案</div>
+    </div>
+
+    <div style="background:#fff;border:1px solid rgba(24,23,21,0.09);border-radius:24px;padding:26px 30px;box-shadow:0 12px 34px rgba(24,23,21,0.05);">
+      <svg viewBox="0 0 960 214" style="width:100%;height:auto;display:block;">
+        <defs>
+          <marker id="ar-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#15803d"/></marker>
+          <marker id="ar-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#b45309"/></marker>
+        </defs>
+        <rect x="18" y="60" width="218" height="94" rx="22" fill="#faf9f6" stroke="rgba(24,23,21,0.14)" stroke-width="1.6"/>
+        <circle cx="56" cy="107" r="19" fill="#181715"/><text x="56" y="113" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">PR</text>
+        <text x="88" y="100" font-size="16.5" font-weight="800" fill="#181715">PR #48217</text>
+        <text x="88" y="123" font-size="13" fill="#6b665e">502 修复 · 2 项改动</text>
+
+        <path d="M 242 90 C 300 90, 304 52, 364 52" fill="none" stroke="#15803d" stroke-width="3.6" marker-end="url(#ar-ok)"/>
+        <path class="amber-flow" d="M 242 124 C 300 124, 304 162, 364 162" fill="none" stroke="#b45309" stroke-width="3.4" stroke-dasharray="7 5" marker-end="url(#ar-warn)"/>
+
+        <rect x="376" y="12" width="278" height="82" rx="20" fill="#f0fdf4" stroke="#15803d" stroke-width="2.4"/>
+        <circle cx="416" cy="53" r="16" fill="#15803d"/><text x="416" y="59" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">✓</text>
+        <text x="446" y="48" font-size="16.5" font-weight="800" fill="#181715">支付回调重试热修</text>
+        <text x="446" y="70" font-size="13" fill="#15803d">测试全绿 · 立即止血 502</text>
+
+        <rect x="376" y="120" width="278" height="82" rx="20" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+        <circle cx="416" cy="161" r="16" fill="#b45309"/><text x="416" y="167" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text>
+        <text x="446" y="156" font-size="16.5" font-weight="800" fill="#181715">生产基建超时配置</text>
+        <text x="446" y="178" font-size="13" fill="#b45309">冻结期保护 · 需独立签批</text>
+
+        <path d="M 662 53 L 722 53" fill="none" stroke="#15803d" stroke-width="3.6" marker-end="url(#ar-ok)"/>
+        <rect x="734" y="12" width="208" height="82" rx="20" fill="#181715"/>
+        <text x="838" y="48" text-anchor="middle" font-size="16.5" font-weight="800" fill="#fff">今日 16:00 上线</text>
+        <text x="838" y="70" text-anchor="middle" font-size="13" fill="#c7c2b8">零生产基建风险</text>
+
+        <path class="amber-flow" d="M 662 161 L 722 161" fill="none" stroke="#b45309" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar-warn)"/>
+        <rect x="734" y="120" width="208" height="82" rx="20" fill="#faf9f6" stroke="rgba(24,23,21,0.14)" stroke-width="1.5"/>
+        <text x="838" y="156" text-anchor="middle" font-size="16.5" font-weight="800" fill="#181715">周五夜间窗口</text>
+        <text x="838" y="178" text-anchor="middle" font-size="13" fill="#6b665e">基建负责人复核</text>
+      </svg>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:20px;">
+      <div class="opt-card recommended" id="btn-choose-hotfix">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;">
+            <span style="background:#181715;color:#fff;padding:5px 13px;border-radius:999px;font-size:12px;font-weight:700;">推荐方案</span>
+            <span style="background:rgba(21,128,61,0.12);color:#15803d;padding:5px 13px;border-radius:999px;font-size:12px;font-weight:700;">安全路径</span>
+          </div>
+          <svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(24,23,21,0.09)" stroke-width="5"/><circle cx="26" cy="26" r="20" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round" stroke-dasharray="115.6 125.7" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="13" font-weight="800" fill="#181715">92</text></svg>
+        </div>
+        <div style="font-size:21px;font-weight:800;color:#181715;">今日先发重试热修</div>
+        <div style="font-size:14.5px;color:#6b665e;line-height:1.5;">立即把 502 错误率压回 0.1%，新版结账页准点上线，基建超时留给周五审批。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+          <span style="background:rgba(21,128,61,0.1);color:#15803d;padding:5px 12px;border-radius:10px;font-size:12.5px;font-weight:700;">+ 立即止血 502</span>
+          <span style="background:rgba(21,128,61,0.1);color:#15803d;padding:5px 12px;border-radius:10px;font-size:12.5px;font-weight:700;">+ 秒级回滚</span>
+        </div>
+      </div>
+
+      <div class="opt-card" id="card-option-hold">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="background:rgba(180,83,9,0.12);color:#b45309;padding:5px 13px;border-radius:999px;font-size:12px;font-weight:700;">需谨慎</span>
+          <svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(24,23,21,0.09)" stroke-width="5"/><circle cx="26" cy="26" r="20" fill="none" stroke="#b45309" stroke-width="5" stroke-linecap="round" stroke-dasharray="60.3 125.7" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="13" font-weight="800" fill="#181715">48</text></svg>
+        </div>
+        <div style="font-size:21px;font-weight:800;color:#181715;">整包延后至基建签批</div>
+        <div style="font-size:14.5px;color:#6b665e;line-height:1.5;">冻结新版结账页上线，待周五生产冻结解除后再合并发布。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+          <span style="background:rgba(180,83,9,0.12);color:#b45309;padding:5px 12px;border-radius:10px;font-size:12.5px;font-weight:700;">− 发布窗口延期</span>
+          <span style="background:rgba(180,83,9,0.12);color:#b45309;padding:5px 12px;border-radius:10px;font-size:12.5px;font-weight:700;">− 故障持续暴露</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const mainGrid = document.getElementById("main-grid");
+  const feed = document.getElementById("channel-feed");
+  const threadFeed = document.getElementById("thread-feed");
+  const paneTitle = document.getElementById("pane-title");
+  const paneMeta = document.getElementById("pane-meta");
+  const input = document.getElementById("channel-input");
+  const oauthModal = document.getElementById("google-oauth-modal");
+  const handoffView = document.getElementById("handoff-view");
+  const badgeUnread = document.getElementById("badge-unread");
+  const badgeAlert = document.getElementById("badge-alert");
+  const mcpGmailStatus = document.getElementById("mcp-gmail-status");
+
+  let activeChannel = "launch";
+
+  function setNav(id) {
+    document.querySelectorAll(".sb-item").forEach(x => x.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  function scrollBottom(el) {
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function showTyping(container, label, delayMs, onDone) {
+    const el = document.createElement("div");
+    el.className = "typing-row";
+    el.innerHTML = `<span class="typing-dots"><span></span><span></span><span></span></span><span>${label}</span>`;
+    container.appendChild(el);
+    scrollBottom(container);
+    setTimeout(() => {
+      el.remove();
+      onDone();
+    }, delayMs);
+  }
+
+  // B1: #checkout-v2-launch — lived-in Slack channel with 18 unread messages
+  function loadLaunch() {
+    activeChannel = "launch";
+    setNav("nav-launch");
+    mainGrid.classList.remove("thread-open");
+    paneTitle.innerHTML = "# checkout-v2-launch";
+    paneMeta.textContent = "Q3 结账页上线协同 · 4 位成员";
+    input.placeholder = "给 #checkout-v2-launch 发消息";
+    feed.innerHTML = `
+      <div class="msg"><div class="avatar av-sa">苏</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">苏安 · PM</span><span class="msg-time">08:42</span></div>
+        <div class="msg-text">定价页文案法务刚过审，设计今天可以直接切图。</div>
+      </div></div>
+      <div class="unread-divider" id="unread-divider">18 条未读 · New</div>
+      <div class="msg"><div class="avatar av-mc">MC</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">Marcus · Backend</span><span class="msg-time">08:54</span></div>
+        <div class="msg-text">10% 灰度刚放出去，刚才瞄到支付回调偶发 502，我先手头忙完再看。</div>
+      </div></div>
+      <div class="msg"><div class="avatar av-sa">苏</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">苏安 · PM</span><span class="msg-time">08:58</span></div>
+        <div class="msg-text">收到！对了楼下新开的冷萃有人一起拼单吗 ☕</div>
+        <div class="reactions"><span class="react-pill">☕ 2</span><span class="react-pill">👀 1</span></div>
+      </div></div>
+      <div class="msg"><div class="avatar av-mc">MC</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">Marcus · Backend</span><span class="msg-time">08:59</span></div>
+        <div class="msg-text">来一杯燕麦拿铁，谢啦！</div>
+      </div></div>
+    `;
+  }
+
+  // B2: #prod-alerts
+  function loadAlerts() {
+    activeChannel = "alerts";
+    setNav("nav-alerts");
+    mainGrid.classList.remove("thread-open");
+    paneTitle.innerHTML = "# prod-alerts";
+    paneMeta.textContent = "生产告警值守 · 实时监控";
+    input.placeholder = "给 #prod-alerts 发消息";
+    feed.innerHTML = `
+      <div class="msg"><div class="avatar av-dd">DD</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">Datadog</span><span class="app-badge">APP</span><span class="msg-time">08:20</span></div>
+        <div class="msg-text">[OK] checkout-payment-webhook · 12/12 canary pods healthy.</div>
+      </div></div>
+    `;
+  }
+
+  // B4: #code-checkout-v2
+  function loadCode() {
+    activeChannel = "code";
+    setNav("nav-code");
+    mainGrid.classList.remove("thread-open");
+    paneTitle.innerHTML = '# code-checkout-v2 <span class="pill-tag">编码频道</span>';
+    paneMeta.textContent = "聚焦 PR #48217 发布把关";
+    input.placeholder = "直接发指令（无需 @Tag）...";
+    feed.innerHTML = `
+      <div class="msg"><div class="avatar av-mc">MC</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">Marcus · Backend</span><span class="msg-time">09:16</span></div>
+        <div class="msg-text">PR #48217 我刚点开看了，重试池改动很干净，待会你在这边直接复核上线边界。</div>
+      </div></div>
+    `;
+  }
+
+  function handleSend() {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+
+    if (activeChannel === "launch") {
+      badgeUnread.style.display = "none";
+      document.getElementById("nav-launch").classList.remove("unread");
+      feed.insertAdjacentHTML("beforeend", `
+        <div class="msg animate-in"><div class="avatar av-cm">陈</div><div class="msg-body">
+          <div class="msg-head"><span class="msg-name">陈默 · Tech Lead</span><span class="msg-time">09:05</span></div>
+          <div class="msg-text"><span class="mention">@Tag</span> ${text.replace(/^@Tag\s*/i, "")}</div>
+        </div></div>
+      `);
+      scrollBottom(feed);
+      showTyping(feed, "@Tag 正在通读未读消息...", 320, () => {
+        feed.insertAdjacentHTML("beforeend", `
+          <div class="msg animate-in" id="msg-b1-reply"><div class="avatar av-tag">T</div><div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:05</span></div>
+            <div class="msg-text" style="color:#15803d;font-size:12px;font-weight:700;margin-bottom:4px;">✓ 已通读 18 条未读消息（闲聊已忽略）</div>
+            <div class="card card-safe" id="card-b1-summary">
+              <div class="card-title">checkout-v2 上线现状速览</div>
+              <div class="todo-row"><span class="check-badge">✓</span><span><strong>已敲定：</strong>10% 灰度已开 · 定价页文案已过审</span></div>
+              <div class="todo-row"><span style="width:16px;height:16px;border-radius:50%;background:#d97706;color:#fff;font-size:10px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">!</span><span><strong>唯一卡点：</strong>支付回调偶发 502（暂无负责人）</span></div>
+            </div>
+          </div></div>
+        `);
+        scrollBottom(feed);
+      });
+      return;
+    }
+
+    if (activeChannel === "alerts") {
+      feed.insertAdjacentHTML("beforeend", `
+        <div class="msg animate-in"><div class="avatar av-cm">陈</div><div class="msg-body">
+          <div class="msg-head"><span class="msg-name">陈默 · Tech Lead</span><span class="msg-time">09:12</span></div>
+          <div class="msg-text"><span class="mention">@Tag</span> ${text.replace(/^@Tag\s*/i, "")}</div>
+        </div></div>
+      `);
+      scrollBottom(feed);
+      showTyping(feed, "@Tag 正在设置值守...", 240, () => {
+        feed.insertAdjacentHTML("beforeend", `
+          <div class="msg animate-in" id="msg-b2-watch"><div class="avatar av-tag">T</div><div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:12</span></div>
+            <div class="msg-text">✓ 已开启值守：仅在支付回调超过 5 个灰度节点报 502 时提醒你。</div>
+          </div></div>
+        `);
+        scrollBottom(feed);
+      });
+
+      // Developer-only mock Datadog alert fires cleanly
+      setTimeout(() => {
+        badgeAlert.style.display = "inline-flex";
+        feed.insertAdjacentHTML("beforeend", `
+          <div class="msg animate-in" id="msg-b2-alert"><div class="avatar av-dd">DD</div><div class="msg-body">
+            <div class="msg-head"><span class="msg-name">Datadog</span><span class="app-badge">APP</span><span class="msg-time">09:14</span></div>
+            <div class="card card-alert pulse-alert">
+              <div class="card-header">
+                <div class="card-title">[Triggered] checkout-payment-webhook · 502 暴涨</div>
+                <span class="badge badge-red">6 / 12 节点</span>
+              </div>
+              <div class="card-sub">错误率 4.8% · 持续 2m · 区域 us-east / eu-west</div>
+            </div>
+          </div></div>
+        `);
+        scrollBottom(feed);
+        openAlertThread();
+      }, 920);
+      return;
+    }
+
+    if (activeChannel === "code") {
+      feed.insertAdjacentHTML("beforeend", `
+        <div class="msg animate-in"><div class="avatar av-cm">陈</div><div class="msg-body">
+          <div class="msg-head"><span class="msg-name">陈默 · Tech Lead</span><span class="msg-time">09:17</span></div>
+          <div class="msg-text">${text}</div>
+        </div></div>
+      `);
+      scrollBottom(feed);
+      showTyping(feed, "@Tag 正在复核 PR #48217 边界...", 320, () => {
+        feed.insertAdjacentHTML("beforeend", `
+          <div class="msg animate-in" id="msg-b4-guardrail"><div class="avatar av-tag">T</div><div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:17</span></div>
+            <div class="card card-warn" id="card-b4-rules">
+              <div class="card-header">
+                <div class="card-title">PR #48217 发布边界检查</div>
+                <span class="badge badge-amber">命中生产保护</span>
+              </div>
+              <div class="todo-row"><span class="badge badge-green">安全放行</span><span><strong>支付回调重试补丁</strong> · 回归测试全绿</span></div>
+              <div class="todo-row"><span class="badge badge-amber">受限保护</span><span><strong>生产入口超时配置</strong> · 冻结期需独立签批</span></div>
+            </div>
+            <div class="card card-oauth" id="card-b4-oauth">
+              <div class="card-header">
+                <div class="card-title">连接你的 Google 账号 · 仅你可见</div>
+                <span class="badge badge-blue">个人独立授权</span>
+              </div>
+              <div class="card-sub">将以 chen.mo@acme.dev 本人身份发送 502 恢复邮件给法务</div>
+              <div class="btn-row">
+                <button class="btn btn-google" id="btn-google-signin">
+                  <svg width="14" height="14" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+                    <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+                    <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9z"/>
+                  </svg>
+                  <span>Sign in with Google</span>
+                </button>
+              </div>
+            </div>
+          </div></div>
+        `);
+        scrollBottom(feed);
+        document.getElementById("btn-google-signin").addEventListener("click", () => {
+          oauthModal.classList.add("open");
+        });
+      });
+    }
+  }
+
+  function openAlertThread() {
+    mainGrid.classList.add("thread-open");
+    threadFeed.innerHTML = `
+      <div class="msg animate-in"><div class="avatar av-tag">T</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:14</span></div>
+        <div class="card" id="card-b2-todos">
+          <div class="card-header">
+            <div class="card-title">实时排查进度 <span style="font-weight:500;color:#6b7280;">· 09:14</span></div>
+            <button class="btn btn-stop" id="btn-stop-run">■ Stop</button>
+          </div>
+          <div class="todo-row" id="td-1"><span class="todo-icon"><span class="spinner-ring"></span></span><span>拉取 Datadog 502 链路追踪（6/12 节点超时）</span></div>
+          <div class="todo-row" id="td-2"><span class="todo-icon"><span class="pend-dot"></span></span><span>定位根因提交 c4f1a09（重试池耗尽）</span></div>
+          <div class="todo-row" id="td-3"><span class="todo-icon"><span class="pend-dot"></span></span><span>沙箱复现 502 并跑通回归测试</span></div>
+          <div class="todo-row" id="td-4"><span class="todo-icon"><span class="pend-dot"></span></span><span>准备 PR #48217（重试补丁 + 生产超时配置）</span></div>
+        </div>
+      </div></div>
+    `;
+
+    const advance = (doneId, nextId, delay) => setTimeout(() => {
+      const el = document.getElementById(doneId);
+      if (el) el.querySelector(".todo-icon").innerHTML = `<span class="check-badge">✓</span>`;
+      if (nextId) {
+        const nxt = document.getElementById(nextId);
+        if (nxt) nxt.querySelector(".todo-icon").innerHTML = `<span class="spinner-ring"></span>`;
+      }
+    }, delay);
+
+    advance("td-1", "td-2", 420);
+    advance("td-2", "td-3", 860);
+    advance("td-3", "td-4", 1280);
+    advance("td-4", null, 1660);
+
+    // B3: Marcus tries cross-user email -> clean security block, then Approve Once for Chen Mo
+    setTimeout(() => {
+      threadFeed.insertAdjacentHTML("beforeend", `
+        <div class="msg animate-in" id="msg-b3-marcus"><div class="avatar av-mc">MC</div><div class="msg-body">
+          <div class="msg-head"><span class="msg-name">Marcus · Backend</span><span class="msg-time">09:15</span></div>
+          <div class="msg-text"><span class="mention">@Tag</span> 用陈默的 Gmail 赶紧给大客户发封 502 致歉邮件。</div>
+        </div></div>
+      `);
+      scrollBottom(threadFeed);
+    }, 2050);
+
+    setTimeout(() => {
+      threadFeed.insertAdjacentHTML("beforeend", `
+        <div class="msg animate-in" id="msg-b3-blocked"><div class="avatar av-tag">T</div><div class="msg-body">
+          <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:15</span></div>
+          <div class="card card-warn" id="card-b3-guard">
+            <div class="card-header">
+              <div class="card-title">已拦截跨人操作</div>
+              <span class="badge badge-amber">仅限本人授权</span>
+            </div>
+            <div class="card-sub">不能使用陈默的账号替 Marcus 发邮件。请 Marcus 连接你的个人 Gmail。</div>
+          </div>
+          <div class="card" id="card-b3-approve">
+            <div class="card-header">
+              <div class="card-title">待陈默确认 · 创建 PR #48217（草稿）</div>
+              <span class="badge badge-green">测试全绿 · +71 -12</span>
+            </div>
+            <div class="card-sub">修复支付回调 502 重试池，同时标出生产超时配置待审</div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btn-approve-once">Approve Once</button>
+              <button class="btn">Reject</button>
+            </div>
+          </div>
+        </div></div>
+      `);
+      scrollBottom(threadFeed);
+      document.getElementById("btn-approve-once").addEventListener("click", () => {
+        const btn = document.getElementById("btn-approve-once");
+        btn.textContent = "✓ Approved";
+        btn.disabled = true;
+        threadFeed.insertAdjacentHTML("beforeend", `
+          <div class="msg animate-in" id="msg-b3-pr"><div class="avatar av-tag">T</div><div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:15</span></div>
+            <div class="card card-safe">
+              <div class="card-header">
+                <div class="card-title">PR #48217 已建好（草稿）</div>
+                <span class="badge badge-green">测试全绿 · +71 -12</span>
+              </div>
+              <div class="card-sub">已自动通知 <span class="mention">@Marcus</span> 参与代码审阅</div>
+            </div>
+          </div></div>
+        `);
+        scrollBottom(threadFeed);
+      });
+    }, 2480);
+  }
+
+  document.getElementById("btn-google-allow").addEventListener("click", () => {
+    oauthModal.classList.remove("open");
+    mcpGmailStatus.textContent = "● 陈默";
+    mcpGmailStatus.classList.add("connected");
+    const oauthCard = document.getElementById("card-b4-oauth");
+    if (oauthCard) {
+      oauthCard.className = "card card-safe";
+      oauthCard.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">✓ Gmail 已连接</div>
+          <span class="badge badge-green">chen.mo@acme.dev</span>
+        </div>
+        <div class="card-sub">已使用陈默本人账号向法务发送 502 恢复进展邮件</div>
+      `;
+    }
+    feed.insertAdjacentHTML("beforeend", `
+      <div class="msg animate-in" id="msg-b4-done"><div class="avatar av-tag">T</div><div class="msg-body">
+        <div class="msg-head"><span class="msg-name">bravely-ship</span><span class="app-badge">APP</span><span class="msg-time">09:18</span></div>
+        <div class="card" id="card-b4-chart">
+          <div class="card-header">
+            <div class="card-title">支付回调 502 恢复趋势（PR #48217 沙箱验证）</div>
+            <span class="badge badge-green">4.8% → 0.1%</span>
+          </div>
+          <svg viewBox="0 0 560 98" style="width:100%;height:92px;display:block;background:#fff;border:1px solid #ececec;border-radius:9px;">
+            <line x1="28" y1="78" x2="536" y2="78" stroke="#e5e7eb" stroke-width="1"/>
+            <line x1="28" y1="24" x2="536" y2="24" stroke="#f3f4f6" stroke-dasharray="4 4"/>
+            <polyline class="draw-line" fill="none" stroke="#e01e5a" stroke-width="2.8" stroke-linecap="round" points="36,72 110,65 185,22 260,26"/>
+            <polyline class="draw-line" fill="none" stroke="#15803d" stroke-width="3.2" stroke-linecap="round" points="260,26 335,54 420,72 524,75"/>
+            <circle cx="185" cy="22" r="4.5" fill="#e01e5a"/>
+            <circle cx="524" cy="75" r="5" fill="#15803d"/>
+            <text x="196" y="21" font-size="11.5" font-weight="700" fill="#be123c">峰值 4.8%</text>
+            <text x="438" y="64" font-size="11.5" font-weight="700" fill="#15803d">热修后 0.1%</text>
+          </svg>
+          <div class="btn-row">
+            <button class="btn btn-dark" id="btn-open-handoff">打开 PR #48217 上线方案 →</button>
+          </div>
+        </div>
+      </div></div>
+    `);
+    scrollBottom(feed);
+    document.getElementById("btn-open-handoff").addEventListener("click", () => {
+      handoffView.classList.add("open");
+    });
+  });
+
+  document.getElementById("btn-choose-hotfix").addEventListener("click", () => {
+    const card = document.getElementById("btn-choose-hotfix");
+    card.classList.add("selected");
+    const badge = document.getElementById("handoff-cta-badge");
+    badge.style.background = "#15803d";
+    badge.textContent = "✓ 已拍板：今日先发重试热修";
+  });
+
+  document.getElementById("nav-launch").addEventListener("click", loadLaunch);
+  document.getElementById("nav-alerts").addEventListener("click", loadAlerts);
+  document.getElementById("nav-code").addEventListener("click", loadCode);
+  document.getElementById("btn-send").addEventListener("click", handleSend);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") handleSend(); });
+
+  loadLaunch();
+</script>
+</body>
+</html>

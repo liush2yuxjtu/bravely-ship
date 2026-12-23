@@ -11,13 +11,13 @@ Per-channel `<=100`-line `AGENTS.md` guardrails, `DESIGN.md` audits, independent
 
 ```bash
 # 1. Plugin E2E test (all 6 groups)
-python3 plugin/tests/test_plugin_e2e.py
+python3 -B plugin/.agents/skills/verify/scripts/test_plugin_e2e.py
 
-# 2. Eve Slack bot typecheck + build + metadata
-cd eve-bot && npm run typecheck && npm run build && npm exec -- eve info
+# 2. Eve bot tests, typecheck, build, and metadata
+(cd eve-bot && node --test --test-concurrency=1 .agents/skills/verify/scripts/*.test.* && npm run typecheck && npm run build && npm exec -- eve info --json)
 
 # 3. Live production HTTP E2E test
-cd eve-bot && node tests/e2e-live.mjs --url https://bravely-ship-eve.vercel.app
+(cd eve-bot && node .agents/skills/verify/scripts/e2e-live.mjs --url https://bravely-ship-eve.vercel.app)
 ```
 
 ## Live Deployment & Slack Workspace

@@ -19,7 +19,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+PLUGIN_ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = PLUGIN_ROOT / "scripts"
 EXAMPLES = PLUGIN_ROOT / "examples"
 

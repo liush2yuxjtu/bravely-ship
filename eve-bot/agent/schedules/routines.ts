@@ -16,8 +16,8 @@ export default defineDynamicSchedules({
       task: z.string().min(1).max(2000),
       channelId: z
         .string()
-        .default("C0CTYC1DVCL")
-        .describe("Target Slack channel ID (defaults to #all-bravely-ship-lab)."),
+        .optional()
+        .describe("Target Slack channel ID (defaults to the invoking Slack channel)."),
       threadTs: z.string().optional().describe("Optional Slack thread timestamp to post updates into."),
     })
     .strict(),
@@ -47,9 +47,10 @@ export default defineDynamicSchedules({
     };
   },
   async run({ payload, occurrence, to }) {
+    const channelId = payload.channelId ?? "C0CTYC1DVCL";
     const target = payload.threadTs
-      ? { channelId: payload.channelId, threadTs: payload.threadTs }
-      : { channelId: payload.channelId };
+      ? { channelId, threadTs: payload.threadTs }
+      : { channelId };
     await to(slack, target).send(
       `Routine "${occurrence.displayName}" fired at ${occurrence.scheduledAt}.\nTask: ${payload.task}\n` +
         `Follow Claude Tag routine rules: check current facts first; if conditional and nothing is due, call no_reply.`,

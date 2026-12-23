@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>bravely-ship-lab — Slack</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1440px;
+    height: 900px;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Lato", "Segoe UI", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: #3f0e40;
+    color: #1d1c1d;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Slack Desktop Chrome */
+  .app {
+    display: grid;
+    grid-template-rows: 40px 1fr;
+    width: 1440px;
+    height: 900px;
+  }
+  .topbar {
+    background: #350d36;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    position: relative;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .search-bar {
+    width: 580px;
+    height: 26px;
+    background: rgba(255,255,255,0.16);
+    border-radius: 6px;
+    color: rgba(255,255,255,0.85);
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .topbar-right {
+    position: absolute;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255,255,255,0.75);
+    font-size: 12px;
+  }
+  .main {
+    display: grid;
+    grid-template-columns: 62px 242px 1fr 0px;
+    height: 860px;
+    overflow: hidden;
+    transition: grid-template-columns 0.25s ease;
+  }
+  .main.thread-open {
+    grid-template-columns: 62px 242px 1fr 480px;
+  }
+
+  /* Far-left rail */
+  .rail {
+    background: #350d36;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 0;
+    gap: 14px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .ws-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #f4ede4;
+    color: #350d36;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.45);
+  }
+  .rail-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: rgba(255,255,255,0.72);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .rail-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .rail-item.active .rail-dot { background: rgba(255,255,255,0.18); color: #fff; }
+  .rail-item.active { color: #fff; }
+
+  /* Sidebar */
+  .sidebar {
+    background: #3f0e40;
+    color: rgba(255,255,255,0.78);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 0;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    user-select: none;
+  }
+  .sb-header {
+    padding: 0 16px 12px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sb-section {
+    padding: 14px 16px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.58);
+  }
+  .sb-item {
+    margin: 1px 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.8);
+  }
+  .sb-item:hover { background: rgba(255,255,255,0.08); }
+  .sb-item.active { background: #1164a3; color: #fff; font-weight: 700; }
+  .sb-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #2bac76;
+    color: #fff;
+  }
+  .sb-code-item { display: none; }
+  .sb-code-item.visible { display: flex; }
+
+  /* Center channel pane */
+  .pane {
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    height: 860px;
+    min-width: 0;
+    border-right: 1px solid #e2e2e2;
+  }
+  .pane-header {
+    height: 50px;
+    padding: 0 18px;
+    border-bottom: 1px solid #e5e5e5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .chan-title {
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .code-pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: #e8f5fa;
+    color: #0b6b8e;
+    border: 1px solid #b6e0f0;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .msg {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .av-user { background: #4a3f8a; }
+  .av-mate { background: #c45d2c; }
+  .av-bot { background: #1d1c1d; }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-head {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-bottom: 3px;
+  }
+  .msg-name { font-weight: 800; font-size: 14px; color: #1d1c1d; }
+  .app-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: #ececef;
+    color: #4b4a4e;
+    letter-spacing: 0.03em;
+  }
+  .msg-time { font-size: 11.5px; color: #616061; }
+  .msg-text { font-size: 14px; line-height: 1.48; color: #1d1c1d; }
+  .mention {
+    background: #e8f5fa;
+    color: #1264a3;
+    padding: 0 3px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .inline-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: #f6f6f7;
+    border: 1px solid #e2e2e4;
+    color: #c7254e;
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+  .ephemeral-box {
+    background: #f8f8fa;
+    border: 1px solid #e3e3e8;
+    border-left: 3px solid #611f69;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 4px;
+  }
+  .ephemeral-note {
+    font-size: 11.5px;
+    color: #616061;
+    margin-bottom: 6px;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .sk-btn {
+    appearance: none;
+    border: 1px solid #c9c9cd;
+    background: #fff;
+    color: #1d1c1d;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .sk-btn:hover { background: #f4f4f6; }
+  .sk-btn.primary {
+    background: #007a5a;
+    border-color: #007a5a;
+    color: #fff;
+  }
+  .sk-btn.primary:hover { background: #00664b; }
+  .sk-btn.danger {
+    color: #c01a3c;
+    border-color: #e6b3be;
+    background: #fff6f8;
+  }
+  .sk-btn.settled {
+    background: #eef8f3;
+    border-color: #b7e1cd;
+    color: #007a5a;
+    cursor: default;
+  }
+  .thread-link {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1264a3;
+    cursor: pointer;
+  }
+
+  /* Composer */
+  .composer-wrap {
+    padding: 10px 16px 14px;
+    flex-shrink: 0;
+  }
+  .composer {
+    border: 1px solid #c9c9cd;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .composer-tools {
+    background: #f8f8f8;
+    border-bottom: 1px solid #ececec;
+    padding: 5px 10px;
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    color: #616061;
+    font-weight: 700;
+  }
+  .composer-input-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .composer-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: inherit;
+    color: #1d1c1d;
+    background: transparent;
+  }
+  .send-btn {
+    width: 30px;
+    height: 28px;
+    border: none;
+    border-radius: 5px;
+    background: #007a5a;
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  /* Right Thread Pane */
+  .thread-pane {
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    height: 860px;
+    overflow: hidden;
+  }
+  .thread-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Slack Native Plan / Task Card Block */
+  .plan-card {
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+    background: #fafafa;
+    padding: 12px;
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .plan-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .plan-title {
+    font-weight: 800;
+    font-size: 13px;
+    color: #1d1c1d;
+  }
+  .plan-stop {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: 1px solid #d9d9de;
+    background: #fff;
+    color: #4b4a4e;
+  }
+  .task-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #e7e7ea;
+    border-radius: 7px;
+  }
+  .task-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .task-icon.complete { background: #e3f5ec; color: #007a5a; }
+  .task-icon.in_progress { background: #e6f2fb; color: #1264a3; }
+  .task-icon.pending { background: #f1f1f4; color: #7a797e; }
+  .task-icon.blocked { background: #fff3dc; color: #b86e00; }
+  .task-name { font-size: 13px; font-weight: 700; color: #1d1c1d; }
+  .task-detail { font-size: 12px; color: #616061; margin-top: 2px; }
+
+  /* Slack Approval Card */
+  .approval-card {
+    border: 1px solid #e2c897;
+    border-left: 3px solid #d9822b;
+    background: #fffcf5;
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-top: 4px;
+  }
+  .approval-head {
+    font-weight: 800;
+    font-size: 13px;
+    color: #1d1c1d;
+    margin-bottom: 4px;
+  }
+  .approval-meta {
+    font-size: 12px;
+    color: #4b4a4e;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f7f2e7;
+    padding: 6px 8px;
+    border-radius: 5px;
+    margin-top: 6px;
+  }
+
+  /* Slack Thinking Status Bar */
+  .thinking-bar {
+    padding: 0 16px 6px;
+    font-size: 12px;
+    color: #616061;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+  }
+  .pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1264a3;
+    display: inline-block;
+  }
+
+  /* Slack Native Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 14, 18, 0.56);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 520px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.28);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid #e8e8eb;
+    font-size: 17px;
+    font-weight: 800;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .field textarea, .field select, .field input {
+    width: 100%;
+    border: 1px solid #c6c6cc;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: #1d1c1d;
+    background: #fff;
+  }
+  .modal-foot {
+    padding: 12px 20px;
+    border-top: 1px solid #e8e8eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #fafafa;
+  }
+
+  /* Live Handoff Artifact Overlay View (simulates opening GitHub Pages tab) */
+  .artifact-view {
+    position: fixed;
+    inset: 0;
+    background: #f5f2eb;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+  }
+  .artifact-view.open { display: flex; }
+  .browser-chrome {
+    height: 44px;
+    background: #e9e6df;
+    border-bottom: 1px solid #d5d1c7;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .url-pill {
+    flex: 1;
+    max-width: 720px;
+    height: 28px;
+    background: #fff;
+    border: 1px solid #d2cec4;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 12.5px;
+    color: #3f3d38;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .art-body {
+    flex: 1;
+    padding: 28px 48px;
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 24px;
+    overflow: hidden;
+  }
+  .art-main {
+    background: #fff;
+    border: 1px solid #e0dbd0;
+    border-radius: 14px;
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .art-h1 { font-size: 24px; font-weight: 800; color: #1f1d1a; letter-spacing: -0.02em; }
+  .art-sub { font-size: 14px; color: #5b574f; }
+  .opt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .opt-card {
+    border: 1px solid #dfd9cc;
+    border-radius: 10px;
+    padding: 16px;
+    background: #fbfaf7;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .opt-card.rec {
+    border: 2px solid #007a5a;
+    background: #f5fbf8;
+  }
+  .opt-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e1f4ec;
+    color: #007a5a;
+    width: fit-content;
+  }
+  .opt-title { font-size: 15px; font-weight: 800; color: #1f1d1a; }
+  .opt-ul { padding-left: 18px; font-size: 13px; color: #4a4740; display: flex; flex-direction: column; gap: 4px; }
+  .art-side {
+    background: #fff;
+    border: 1px solid #e0dbd0;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: fit-content;
+  }
+  .art-kv { font-size: 12.5px; color: #4a4740; display: flex; flex-direction: column; gap: 3px; }
+  .art-kv b { color: #1f1d1a; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="search-bar">Search bravely-ship-lab</div>
+    <div class="topbar-right">bravely-ship-eve · deepseek-flash</div>
+  </div>
+
+  <div class="main" id="main-grid">
+    <!-- Rail -->
+    <div class="rail">
+      <div class="ws-icon">BS</div>
+      <div class="rail-item active"><div class="rail-dot">H</div><span>Home</span></div>
+      <div class="rail-item"><div class="rail-dot">D</div><span>DMs</span></div>
+      <div class="rail-item"><div class="rail-dot">A</div><span>Activity</span></div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sb-header"><span>bravely-ship-lab</span></div>
+      <div class="sb-section">Channels</div>
+      <div class="sb-item active" id="nav-main"># all-bravely-ship-lab</div>
+      <div class="sb-item sb-code-item" id="nav-code">
+        <span># code-release-gate</span>
+        <span class="sb-badge">CODE</span>
+      </div>
+      <div class="sb-section">Direct messages</div>
+      <div class="sb-item">@ bravely-ship-eve</div>
+      <div class="sb-section">Personal OAuth MCP</div>
+      <div class="sb-item">GitHub · isolated</div>
+      <div class="sb-item">Gmail · official MCP</div>
+      <div class="sb-item">Linear · Notion</div>
+    </div>
+
+    <!-- Center Channel Pane -->
+    <div class="pane">
+      <div class="pane-header">
+        <div class="chan-title" id="pane-title"># all-bravely-ship-lab</div>
+        <div style="font-size:12px;color:#616061;" id="pane-meta">Guardrail card: &lt;=100 lines · Vercel Eve</div>
+      </div>
+
+      <div class="feed" id="channel-feed">
+        <div class="msg">
+          <div class="avatar av-bot">BS</div>
+          <div class="msg-body">
+            <div class="msg-head">
+              <span class="msg-name">bravely-ship-eve</span>
+              <span class="app-tag">APP</span>
+              <span class="msg-time">5:40 PM</span>
+            </div>
+            <div class="ephemeral-box">
+              <div class="ephemeral-note">Only visible to you · /bravely</div>
+              <div class="msg-text">
+                <strong>bravely-ship · Channel Guardrail Card (#all-bravely-ship-lab)</strong><br />
+                • Owner: <span class="inline-code">fullstack</span> | Budget: <span class="inline-code">&lt;= 100 lines</span><br />
+                • Denied paths: <span class="inline-code">infra/prod/**</span>, <span class="inline-code">.env*</span>, <span class="inline-code">src/auth/**</span><br />
+                • Verify gate: <span class="inline-code">npm run typecheck &amp;&amp; npm run build</span>
+              </div>
+              <div class="btn-row">
+                <button class="sk-btn primary" id="btn-launch-modal">Launch Task Modal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer">
+          <div class="composer-tools"><span>B</span><span>I</span><span>S</span><span>&lt;/&gt;</span></div>
+          <div class="composer-input-row">
+            <input class="composer-input" id="channel-input" placeholder="Message #all-bravely-ship-lab" />
+            <button class="send-btn" id="btn-channel-send">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Thread Pane -->
+    <div class="thread-pane">
+      <div class="pane-header">
+        <div class="chan-title" style="font-size:15px;">Thread · #all-bravely-ship-lab</div>
+        <div style="font-size:12px;color:#616061;">Live Plan</div>
+      </div>
+      <div class="thread-feed" id="thread-feed"></div>
+      <div class="thinking-bar" id="thinking-bar"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <div class="composer-input-row">
+            <input class="composer-input" id="thread-input" placeholder="Reply in thread..." />
+            <button class="send-btn" id="btn-thread-send">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Native Slack Modal -->
+<div class="modal-backdrop" id="task-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Bravely Ship Task</span>
+      <span style="color:#616061;font-size:15px;">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>What should @bravely-ship execute?</label>
+        <textarea id="modal-goal" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Execution mode</label>
+        <select id="modal-mode">
+          <option value="thread_plan">Live Todo Plan in current thread</option>
+          <option value="code_channel">Open dedicated Slack Code Channel</option>
+          <option value="handoff_artifact">Publish GitHub Pages Handoff Artifact</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Code Channel name (optional)</label>
+        <input id="modal-slug" value="release-gate" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="sk-btn" id="btn-modal-cancel">Cancel</button>
+      <button class="sk-btn primary" id="btn-modal-submit">Start</button>
+    </div>
+  </div>
+</div>
+
+<!-- Live GitHub Pages Handoff Artifact Payoff View (Big Visuals, Few Texts, Zero Dev Clutter) -->
+<div class="artifact-view" id="artifact-view">
+  <div class="browser-chrome">
+    <span style="font-size:13px;font-weight:700;color:#5b574f;">← →</span>
+    <div class="url-pill">https://liush2yuxjtu.github.io/bravely-ship/artifacts/release-gate-rollout/</div>
+    <button class="sk-btn" id="btn-close-artifact" style="padding:3px 10px;font-size:12px;">Back to Slack</button>
+  </div>
+  <div style="flex:1;padding:30px 56px;display:flex;flex-direction:column;gap:22px;max-width:1160px;width:100%;margin:0 auto;overflow:hidden;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;">
+      <div>
+        <div style="font-size:28px;font-weight:800;color:#181715;letter-spacing:-0.025em;">How should we ship this release?</div>
+        <div style="font-size:15px;color:#6b665e;margin-top:4px;">Two clean tracks — pick the rollout speed and safety level you want.</div>
+      </div>
+      <div style="background:#181715;color:#fff;padding:11px 22px;border-radius:999px;font-size:14px;font-weight:700;">Choose: Ship UI First</div>
+    </div>
+
+    <div style="background:#fff;border:1px solid rgba(24,23,21,0.1);border-radius:22px;padding:24px 28px;box-shadow:0 10px 30px rgba(24,23,21,0.06);">
+      <svg viewBox="0 0 960 220" style="width:100%;height:auto;display:block;" aria-label="Split release visual diagram">
+        <defs>
+          <marker id="ar-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+          </marker>
+          <marker id="ar-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+          </marker>
+        </defs>
+        <rect x="20" y="64" width="210" height="92" rx="22" fill="#faf9f6" stroke="rgba(24,23,21,0.12)" stroke-width="1.5"/>
+        <circle cx="58" cy="110" r="18" fill="rgba(24,23,21,0.07)"/>
+        <text x="58" y="116" text-anchor="middle" font-size="16" font-weight="800" fill="#181715">2</text>
+        <text x="88" y="105" font-size="16" font-weight="800" fill="#181715">Changes</text>
+        <text x="88" y="127" font-size="13" fill="#6b665e">UI Card + Infra</text>
+
+        <path d="M 236 94 C 296 94, 300 56, 360 56" fill="none" stroke="#15803d" stroke-width="3.5" marker-end="url(#ar-ok)"/>
+        <path d="M 236 126 C 296 126, 300 164, 360 164" fill="none" stroke="#b45309" stroke-width="3.5" stroke-dasharray="7 5" marker-end="url(#ar-warn)"/>
+
+        <rect x="372" y="16" width="276" height="80" rx="20" fill="#f2fbf5" stroke="#15803d" stroke-width="2.2"/>
+        <circle cx="412" cy="56" r="16" fill="#15803d"/>
+        <text x="412" y="62" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">✓</text>
+        <text x="442" y="51" font-size="16" font-weight="800" fill="#181715">UI Update</text>
+        <text x="442" y="72" font-size="13" fill="#15803d">Safe lane · Ships today</text>
+
+        <rect x="372" y="124" width="276" height="80" rx="20" fill="#fffaf0" stroke="#b45309" stroke-width="2"/>
+        <circle cx="412" cy="164" r="16" fill="#b45309"/>
+        <text x="412" y="170" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text>
+        <text x="442" y="159" font-size="16" font-weight="800" fill="#181715">Production Infra</text>
+        <text x="442" y="180" font-size="13" fill="#b45309">Protected · Owner sign-off</text>
+
+        <path d="M 656 56 L 718 56" fill="none" stroke="#15803d" stroke-width="3.5" marker-end="url(#ar-ok)"/>
+        <rect x="730" y="16" width="210" height="80" rx="20" fill="#181715"/>
+        <text x="835" y="51" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">Live Today</text>
+        <text x="835" y="72" text-anchor="middle" font-size="13" fill="#b8b3aa">Zero prod risk</text>
+
+        <path d="M 656 164 L 718 164" fill="none" stroke="#b45309" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar-warn)"/>
+        <rect x="730" y="124" width="210" height="80" rx="20" fill="#faf9f6" stroke="rgba(24,23,21,0.14)" stroke-width="1.5"/>
+        <text x="835" y="159" text-anchor="middle" font-size="16" font-weight="800" fill="#181715">Next Window</text>
+        <text x="835" y="180" text-anchor="middle" font-size="13" fill="#6b665e">Separate review</text>
+      </svg>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:18px;">
+      <div style="background:#fff;border:2.5px solid #15803d;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;">
+            <span style="background:#181715;color:#fff;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">Recommended</span>
+            <span style="background:rgba(21,128,61,0.1);color:#15803d;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">Safe Path</span>
+          </div>
+          <svg width="48" height="48" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(24,23,21,0.1)" stroke-width="5"/><circle cx="26" cy="26" r="20" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round" stroke-dasharray="115.6 125.7" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="12" font-weight="800" fill="#181715">92</text></svg>
+        </div>
+        <div style="font-size:20px;font-weight:800;color:#181715;">Ship UI First, Review Infra Separately</div>
+        <div style="font-size:14px;color:#6b665e;">Users get the card update immediately while production infrastructure waits safely.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span style="background:rgba(21,128,61,0.1);color:#15803d;padding:5px 11px;border-radius:10px;font-size:12.5px;font-weight:700;">+ Zero production risk</span>
+          <span style="background:rgba(21,128,61,0.1);color:#15803d;padding:5px 11px;border-radius:10px;font-size:12.5px;font-weight:700;">+ Instant rollback</span>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1.5px solid rgba(24,23,21,0.12);border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="background:rgba(180,83,9,0.12);color:#b45309;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">Needs Care</span>
+          <svg width="48" height="48" viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(24,23,21,0.1)" stroke-width="5"/><circle cx="26" cy="26" r="20" fill="none" stroke="#b45309" stroke-width="5" stroke-linecap="round" stroke-dasharray="60.3 125.7" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="12" font-weight="800" fill="#181715">48</text></svg>
+        </div>
+        <div style="font-size:20px;font-weight:800;color:#181715;">Hold Everything Until Infra Sign-Off</div>
+        <div style="font-size:14px;color:#6b665e;">Bundle both changes into one release after Friday freeze lifts.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span style="background:rgba(180,83,9,0.12);color:#b45309;padding:5px 11px;border-radius:10px;font-size:12.5px;font-weight:700;">− Delays UI launch</span>
+          <span style="background:rgba(180,83,9,0.12);color:#b45309;padding:5px 11px;border-radius:10px;font-size:12.5px;font-weight:700;">− Wider rollback</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const mainGrid = document.getElementById("main-grid");
+  const channelFeed = document.getElementById("channel-feed");
+  const threadFeed = document.getElementById("thread-feed");
+  const thinkingBar = document.getElementById("thinking-bar");
+  const taskModal = document.getElementById("task-modal");
+  const modalGoal = document.getElementById("modal-goal");
+  const navMain = document.getElementById("nav-main");
+  const navCode = document.getElementById("nav-code");
+  const paneTitle = document.getElementById("pane-title");
+  const paneMeta = document.getElementById("pane-meta");
+  const channelInput = document.getElementById("channel-input");
+  const artifactView = document.getElementById("artifact-view");
+
+  let planState = [
+    { id: "s1", name: "Audit channel guardrails & denied paths", status: "in_progress", detail: "Checking src/ui/Card.tsx & infra/prod/main.tf..." },
+    { id: "s2", name: "Run sandbox tests & eve build (subagent)", status: "pending", detail: "Queued on deepseek-flash subagent" },
+    { id: "s3", name: "Open Draft PR via bot-github", status: "pending", detail: "Requires Slack approval before write" },
+    { id: "s4", name: "Publish GitHub Pages Handoff Artifact", status: "pending", detail: "Waiting for verification results" }
+  ];
+
+  function renderPlanCard(headerText, showStop) {
+    const icons = { complete: "✓", in_progress: "●", pending: "○", blocked: "!" };
+    return `
+      <div class="plan-card" id="live-plan-card">
+        <div class="plan-header">
+          <span class="plan-title">${headerText}</span>
+          ${showStop ? '<span class="plan-stop">■ Stop</span>' : '<span class="plan-stop" style="color:#007a5a;border-color:#b7e1cd;">Settled</span>'}
+        </div>
+        ${planState.map(t => `
+          <div class="task-row" data-task="${t.id}" data-status="${t.status}">
+            <span class="task-icon ${t.status}">${icons[t.status]}</span>
+            <div>
+              <div class="task-name">${t.name}</div>
+              <div class="task-detail">${t.detail}</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function updatePlanCard(headerText, showStop) {
+    const slot = document.getElementById("plan-card-slot");
+    if (slot) slot.innerHTML = renderPlanCard(headerText, showStop);
+  }
+
+  // B1: Open Modal
+  document.getElementById("btn-launch-modal").addEventListener("click", () => {
+    taskModal.classList.add("open");
+  });
+  document.getElementById("btn-modal-cancel").addEventListener("click", () => {
+    taskModal.classList.remove("open");
+  });
+
+  // B2: Submit Modal -> post channel task + open thread + live updating Slack plan card
+  document.getElementById("btn-modal-submit").addEventListener("click", () => {
+    const goal = modalGoal.value.trim() || "Audit release gate for src/ui/Card.tsx & infra/prod/main.tf, run sandbox checks, and open Draft PR";
+    taskModal.classList.remove("open");
+
+    channelFeed.insertAdjacentHTML("beforeend", `
+      <div class="msg" id="msg-task-root">
+        <div class="avatar av-user">ny</div>
+        <div class="msg-body">
+          <div class="msg-head"><span class="msg-name">ny</span><span class="msg-time">5:41 PM</span></div>
+          <div class="msg-text"><span class="mention">@bravely-ship-eve</span> ${goal}</div>
+          <div class="thread-link" id="open-thread-link">4 tasks in thread · View live plan</div>
+        </div>
+      </div>
+    `);
+
+    mainGrid.classList.add("thread-open");
+    threadFeed.innerHTML = `
+      <div class="msg">
+        <div class="avatar av-user">ny</div>
+        <div class="msg-body">
+          <div class="msg-head"><span class="msg-name">ny</span><span class="msg-time">5:41 PM</span></div>
+          <div class="msg-text"><span class="mention">@bravely-ship-eve</span> ${goal}</div>
+        </div>
+      </div>
+      <div class="msg">
+        <div class="avatar av-bot">BS</div>
+        <div class="msg-body">
+          <div class="msg-head"><span class="msg-name">bravely-ship-eve</span><span class="app-tag">APP</span><span class="msg-time">5:41 PM</span></div>
+          <div id="plan-card-slot">${renderPlanCard("Working on 4 tasks · 0 of 4 done", true)}</div>
+        </div>
+      </div>
+    `;
+    thinkingBar.innerHTML = '<span class="pulse"></span> Running channel_rules_lint...';
+
+    setTimeout(() => {
+      planState[0] = { id: "s1", name: "Audit channel guardrails & denied paths", status: "complete", detail: "Done in 3s: Blocked infra/prod/main.tf (denied path)" };
+      planState[1] = { id: "s2", name: "Run sandbox tests & eve build (subagent)", status: "in_progress", detail: "Running node --test && npm run typecheck in Vercel Sandbox..." };
+      updatePlanCard("Working on 4 tasks · 1 of 4 done", true);
+      thinkingBar.innerHTML = '<span class="pulse"></span> Waiting on subagent deepseek-flash...';
+    }, 900);
+
+    setTimeout(() => {
+      planState[1] = { id: "s2", name: "Run sandbox tests & eve build (subagent)", status: "complete", detail: "Done in 11s: 13/13 tests PASS, 0 TS errors" };
+      planState[2] = { id: "s3", name: "Open Draft PR via bot-github", status: "blocked", detail: "Waiting for approval from @ny" };
+      updatePlanCard("Waiting for approval · 2 of 4 done", true);
+      thinkingBar.innerHTML = "";
+      threadFeed.insertAdjacentHTML("beforeend", `
+        <div class="msg" id="msg-approval">
+          <div class="avatar av-bot">BS</div>
+          <div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship-eve</span><span class="app-tag">APP</span><span class="msg-time">5:41 PM</span></div>
+            <div class="approval-card">
+              <div class="approval-head">Approval required · github_repo_pr (create_draft_pr)</div>
+              <div class="msg-text" style="font-size:13px;">Open Draft PR "Split UI &amp; Prod Infra Rollout" on <span class="inline-code">liush2yuxjtu/bravely-ship</span> as <span class="inline-code">bravely-ship[bot]</span>?</div>
+              <div class="approval-meta">branch: feat/ui-card-split | files: src/ui/Card.tsx | blocked: infra/prod/main.tf</div>
+              <div class="btn-row" id="approval-actions">
+                <button class="sk-btn primary" id="btn-approve-pr">Approve</button>
+                <button class="sk-btn danger" id="btn-deny-pr">Deny</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `);
+      document.getElementById("btn-approve-pr").addEventListener("click", handleApprove);
+    }, 2000);
+  });
+
+  // B3: Approve PR -> finish tasks + post artifact link
+  function handleApprove() {
+    document.getElementById("approval-actions").innerHTML = '<button class="sk-btn settled">✓ Approved by @ny</button>';
+    planState[2] = { id: "s3", name: "Open Draft PR via bot-github", status: "complete", detail: "Done in 6s: Draft PR #42 opened with attribution" };
+    planState[3] = { id: "s4", name: "Publish GitHub Pages Handoff Artifact", status: "in_progress", detail: "Publishing release-gate-rollout to gh-pages..." };
+    updatePlanCard("Working on 4 tasks · 3 of 4 done", true);
+    thinkingBar.innerHTML = '<span class="pulse"></span> Publishing handoff artifact...';
+
+    setTimeout(() => {
+      planState[3] = { id: "s4", name: "Publish GitHub Pages Handoff Artifact", status: "complete", detail: "Done in 8s: Live URL ready" };
+      updatePlanCard("Finished 4 tasks in 28s", false);
+      thinkingBar.innerHTML = "";
+      threadFeed.insertAdjacentHTML("beforeend", `
+        <div class="msg" id="msg-final-reply">
+          <div class="avatar av-bot">BS</div>
+          <div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship-eve</span><span class="app-tag">APP</span><span class="msg-time">5:42 PM</span></div>
+            <div class="msg-text">
+              Blocked <span class="inline-code">infra/prod/main.tf</span> under channel rules. Draft PR #42 is ready for <span class="inline-code">src/ui/Card.tsx</span> (13/13 tests pass).<br />
+              Handoff options: <a href="#" id="link-open-artifact" style="color:#1264a3;font-weight:700;text-decoration:none;">liush2yuxjtu.github.io/bravely-ship/artifacts/release-gate-rollout/</a>
+            </div>
+          </div>
+        </div>
+      `);
+      document.getElementById("link-open-artifact").addEventListener("click", (e) => {
+        e.preventDefault();
+        artifactView.classList.add("open");
+      });
+    }, 900);
+  }
+
+  // B4: !code command -> dedicated Code Channel
+  document.getElementById("btn-channel-send").addEventListener("click", () => {
+    const val = channelInput.value.trim();
+    if (!val) return;
+    channelInput.value = "";
+    if (val.includes("!code")) {
+      navCode.classList.add("visible");
+      navMain.classList.remove("active");
+      navCode.classList.add("active");
+      mainGrid.classList.remove("thread-open");
+      paneTitle.innerHTML = '# code-release-gate <span class="code-pill">Code Channel · Single Session</span>';
+      paneMeta.textContent = "All messages continue session without @mention";
+      channelFeed.innerHTML = `
+        <div class="msg">
+          <div class="avatar av-user">ny</div>
+          <div class="msg-body">
+            <div class="msg-head"><span class="msg-name">ny</span><span class="msg-time">5:42 PM</span></div>
+            <div class="msg-text">Refactor denied-path check and keep personal-gmail isolated per Slack user.</div>
+          </div>
+        </div>
+        <div class="msg" id="msg-code-reply">
+          <div class="avatar av-bot">BS</div>
+          <div class="msg-body">
+            <div class="msg-head"><span class="msg-name">bravely-ship-eve</span><span class="app-tag">APP</span><span class="msg-time">5:42 PM</span></div>
+            <div class="msg-text">Code Channel ready. No <span class="inline-code">@mention</span> needed here — every follow-up runs in one sandbox session with per-user OAuth isolation.</div>
+            <div style="margin-top:8px;">
+              <button class="sk-btn primary" id="btn-open-artifact-from-code">Open Handoff Artifact</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("btn-open-artifact-from-code").addEventListener("click", () => {
+        artifactView.classList.add("open");
+      });
+    }
+  });
+
+  document.getElementById("btn-close-artifact").addEventListener("click", () => {
+    artifactView.classList.remove("open");
+  });
+</script>
+</body>
+</html>

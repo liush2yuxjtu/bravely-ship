@@ -17,7 +17,7 @@ A production Vercel **eve** (`eve@1.20.0`) + **Vercel Connect** (`@vercel/connec
 ## Required Environment Variables
 
 - `DEEPSEEK_API_KEY` (Secret) — Official DeepSeek API key (`https://platform.deepseek.com/api_keys`)
-- `GITHUB_TOKEN` (Secret) — GitHub token with `repo` scope for GitHub Pages Artifacts & PRs
+- `GITHUB_TOKEN` (Secret) — GitHub token for the configured artifact and target repositories
 - `GITHUB_ARTIFACTS_REPO` (default: `liush2yuxjtu/bravely-ship`)
 - `GITHUB_ARTIFACTS_BRANCH` (default: `gh-pages`)
 - `GITHUB_TARGET_REPO` (default: `liush2yuxjtu/bravely-ship`)
@@ -27,7 +27,8 @@ A production Vercel **eve** (`eve@1.20.0`) + **Vercel Connect** (`@vercel/connec
 ## Verification
 
 ```bash
-npm run typecheck && npm run build && npm exec -- eve info
-node tests/e2e-live.mjs --url https://bravely-ship-eve.vercel.app
+node --test --test-concurrency=1 .agents/skills/verify/scripts/*.test.*
+npm run typecheck && npm run build && npm exec -- eve info --json
+node .agents/skills/verify/scripts/e2e-live.mjs --url https://bravely-ship-eve.vercel.app
 npm run benchmark:deepseek -- --self-test
 ```
