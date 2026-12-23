@@ -8,7 +8,7 @@ A production Vercel **eve** (`eve@1.20.0`) + **Vercel Connect** (`@vercel/connec
 - `agent/instructions.md`: Claude Tag teammate behavioral prompt (silence-first gate, 10+2 zero-tell self-check, verification gate, composure under stakes) + dynamic per-channel `<=100`-line guardrail card (`agent/instructions/channel-rules.ts`).
 - `agent/channels/slack.ts`: Zero-secret Vercel Connect Slack channel with `!help` / `!status` / `!rules` / `!mute` / `!unmute` / `!budget` / `!model` bang commands, multiplayer steering (`turnPolicy: { mode: "steer", principal: "retain" }`), unmentioned thread follow-up (`status: "deferred"` + `no_reply`), and top-level ambient listening (`agent/lib/ambient/goals.ts` + `filter.ts`).
 - `agent/memory/channel.ts`: Persistent per-Slack-channel memory backed by private Vercel Blob (`EVE_MEMORY_BLOB`).
-- `agent/tools/generate_handoff_artifact.ts` & `generate_voice_studio.ts`: Self-contained HTML Artifacts auto-published to **GitHub Pages** (`https://liush2yuxjtu.github.io/bravely-ship/artifacts/<slug>/` on `gh-pages` branch).
+- `agent/tools/generate_handoff_artifact.ts` & `generate_voice_studio.ts`: Self-contained HTML Artifacts auto-published to **GitHub Pages** (`https://liush2yuxjtu.github.io/bravely-ship-artifacts/<slug>/` on `gh-pages` branch).
 - `agent/tools/github_repo_pr.ts`: GitHub repo read/list, Vercel Linux Cloud Sandbox command execution (`ctx.getSandbox()`), and Draft PR creation with `<!-- claude-slack-attribution -->` footer & denied-path blocking.
 - `agent/schedules/routines.ts`: Dynamic Slack routines (`channel` & `personal` scopes, cron/delay/single).
 - `agent/connections/personal-github.ts`: Per-user isolated GitHub MCP OAuth connection via Vercel Connect (`principalType: "user"`).
